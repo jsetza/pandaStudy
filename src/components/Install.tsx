@@ -189,6 +189,9 @@ export function Install() {
             <a href={ZIP_URL} download className="btn-primary mt-4 !px-6 !py-3 !text-[15.5px]">
               ⬇ Download for Chrome
             </a>
+            <a href={`${import.meta.env.BASE_URL}practice.html`} target="_blank" rel="noreferrer" className="mt-3 text-[13px] font-extrabold text-bamboo-deep underline decoration-bamboo/50 decoration-2 underline-offset-4 hover:text-bamboo-dark">
+              Open the practice page → circle & highlight seeded content
+            </a>
           </div>
         </Reveal>
       </div>

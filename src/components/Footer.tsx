@@ -22,6 +22,9 @@ export function Footer() {
           <a href={ZIP_URL} download className="text-[13.5px] font-extrabold text-bamboo-deep underline decoration-bamboo/50 decoration-2 underline-offset-4 hover:text-bamboo-dark">
             Download
           </a>
+          <a href={`${import.meta.env.BASE_URL}app/`} className="text-[13.5px] font-extrabold text-bamboo-deep underline decoration-bamboo/50 decoration-2 underline-offset-4 hover:text-bamboo-dark">
+            Study app
+          </a>
           <a href="#install" className="text-[13.5px] font-extrabold text-inkSoft hover:text-bamboo-dark">
             Install guide
           </a>

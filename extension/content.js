@@ -39,9 +39,13 @@
     .ps-layer { position: fixed; inset: 0; pointer-events: none; font-family: Nunito, ui-rounded, system-ui, sans-serif; color: #1E1B18; }
     .ps-layer button { font: inherit; cursor: pointer; }
     .ps-corner { position: fixed; left: 14px; top: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: auto; width: 104px; }
-    .ps-panda-btn { position: relative; width: 84px; height: 84px; border: 0; background: transparent; padding: 0; border-radius: 50%; transition: transform .18s ease; }
+    .ps-panda-btn { position: relative; width: 84px; height: 84px; border: 0; background: transparent; padding: 0; border-radius: 50%; transition: transform .18s ease; touch-action: none; cursor: grab; }
     .ps-panda-btn:hover { transform: scale(1.06); }
     .ps-panda-btn:active { transform: scale(.95); }
+    .ps-corner.ps-dragging .ps-panda-btn { cursor: grabbing; transition: none; transform: scale(1.08); }
+    .ps-corner.ps-dragging .ps-panda-svg { animation: none; }
+    .ps-corner.ps-flip .ps-menu, .ps-corner.ps-flip .ps-bubble { top: auto; bottom: 118px; }
+    .ps-corner.ps-right .ps-menu, .ps-corner.ps-right .ps-bubble { left: auto; right: 0; }
     .ps-panda-svg { width: 84px; height: 84px; overflow: visible; animation: ps-bob 3.6s ease-in-out infinite; }
     .ps-thinking .ps-panda-svg { animation: ps-wiggle .55s ease-in-out infinite; }
     .ps-eyes { transform-box: fill-box; transform-origin: center; animation: ps-blink 5.4s ease-in-out infinite; }
@@ -60,7 +64,6 @@
     .ps-bubble button { border-radius: 10px; border: 1px solid rgba(123,198,123,.5); background: #E7F5E4; color: #25603A; font-size: 12px; font-weight: 800; padding: 4px 10px; }
     .ps-bubble button.ps-ghost { background: #fff; border-color: rgba(34,31,29,.18); color: #5B534A; }
     .ps-canvas { position: fixed; inset: 0; pointer-events: none; }
-    .ps-circling .ps-canvas { pointer-events: auto; cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cpath d='M4 26l2.2-6.4L20.6 5.2a2.6 2.6 0 013.7 0l.5.5a2.6 2.6 0 010 3.7L10.4 23.8 4 26z' fill='%237BC67B' stroke='%2325603A' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") 3 27, crosshair; }
     .ps-marks { position: fixed; inset: 0; pointer-events: none; }
     .ps-marks i { position: fixed; display: block; background: rgba(123,198,123,.30); box-shadow: 0 0 0 2px rgba(123,198,123,.35); border-radius: 4px; }
     .ps-hint { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); background: #25603A; color: #fff; font-size: 13px; font-weight: 800; padding: 8px 16px; border-radius: 999px; box-shadow: 0 12px 28px -12px rgba(37,96,58,.6); animation: ps-pop .22s both; }
@@ -115,7 +118,7 @@
     @keyframes ps-rise { from { transform: translateY(8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
     @keyframes ps-bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
     @keyframes ps-shimmer { from { background-position: -220% 0; } to { background-position: 220% 0; } }
-    @media (max-width: 640px) { .ps-panel { right: 8px; left: 8px; top: auto; bottom: 8px; width: auto; max-height: 72vh; } .ps-corner { left: 8px; top: 8px; width: 88px; } .ps-panda-btn, .ps-panda-svg { width: 64px; height: 64px; } .ps-menu, .ps-bubble { top: 96px; } }
+    @media (max-width: 640px) { .ps-panel { right: 8px; left: 8px; top: auto; bottom: 8px; width: auto; max-height: 72vh; } .ps-corner { left: 8px; top: 8px; width: 88px; } .ps-panda-btn, .ps-panda-svg { width: 64px; height: 64px; } .ps-menu, .ps-bubble { top: 96px; } .ps-corner.ps-flip .ps-menu, .ps-corner.ps-flip .ps-bubble { bottom: 96px; } }
     @media (prefers-reduced-motion: reduce) { * { animation-duration: .001ms !important; animation-iteration-count: 1 !important; } }
   </style>
   <div class="ps-layer">
@@ -137,7 +140,7 @@
         <div><button data-act="stretch">Stretch</button><button class="ps-ghost" data-act="keep-going">Keep going</button></div>
       </div>
     </div>
-    <div class="ps-hint" hidden>Drag a circle around the problem — release to send it to Panda</div>
+    <div class="ps-hint" hidden>Drag a circle around a problem — or drag straight across a sentence to highlight it</div>
     <aside class="ps-panel">
       <div class="ps-head">
         ${PANDA_SVG}
@@ -160,6 +163,8 @@
   const bubble = $('.ps-bubble');
   const hint = $('.ps-hint');
   const toastEl = $('.ps-toast');
+  const corner = $('.ps-corner');
+  const pandaBtn = $('.ps-panda-btn');
 
   const state = {
     mode: null,
@@ -195,6 +200,49 @@
   function send(msg) {
     return new Promise((resolve) => chrome.runtime.sendMessage(msg, (res) => resolve(res || { ok: false, error: 'No response from the pandaStudy background worker.' })));
   }
+
+  /* ---------- movable panda ---------- */
+  let pos = { x: 14, y: 14 };
+  function applyPos() {
+    const w = corner.offsetWidth || 104;
+    pos.x = Math.max(4, Math.min(window.innerWidth - w - 4, pos.x));
+    pos.y = Math.max(4, Math.min(window.innerHeight - 150, pos.y));
+    corner.style.left = pos.x + 'px';
+    corner.style.top = pos.y + 'px';
+    corner.classList.toggle('ps-flip', pos.y > window.innerHeight * 0.55);
+    corner.classList.toggle('ps-right', pos.x > window.innerWidth - 230);
+  }
+  chrome.storage.local.get({ ps_pos: null }).then((s) => {
+    if (s.ps_pos && typeof s.ps_pos.x === 'number') pos = { x: s.ps_pos.x, y: s.ps_pos.y };
+    applyPos();
+  });
+  window.addEventListener('resize', applyPos);
+  applyPos();
+  let drag = null;
+  let suppressClick = false;
+  pandaBtn.addEventListener('pointerdown', (e) => {
+    suppressClick = false;
+    drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: pos.x, oy: pos.y, moved: false };
+    try { pandaBtn.setPointerCapture(e.pointerId); } catch { /* synthetic or released pointer */ }
+  });
+  pandaBtn.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+    if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+    drag.moved = true;
+    corner.classList.add('ps-dragging');
+    pos = { x: drag.ox + dx, y: drag.oy + dy };
+    applyPos();
+  });
+  function endDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const moved = drag.moved;
+    drag = null;
+    corner.classList.remove('ps-dragging');
+    if (moved) { suppressClick = true; chrome.storage.local.set({ ps_pos: pos }); }
+  }
+  pandaBtn.addEventListener('pointerup', endDrag);
+  pandaBtn.addEventListener('pointercancel', endDrag);
 
   /* ---------- timer ---------- */
   chrome.storage.local.get({ ps_timer: state.timer, demo: true }).then((stored) => {
@@ -325,18 +373,26 @@
     const text = sel.toString().trim();
     if (text.length < 4) return;
     const range = sel.getRangeAt(0);
+    const sig = text.length + '|' + range.startOffset + '|' + range.endOffset + '|' + String(range.startContainer.textContent || '').length;
+    if (state.essay.selection && state.essay.selection.sig === sig) return;
     const rects = Array.from(range.getClientRects()).filter((r) => r.width > 2 && r.height > 2);
     let context = text;
     let node = range.commonAncestorContainer;
     if (node.nodeType === 3) node = node.parentElement;
     const block = node && node.closest ? node.closest('p,div,li,td,section,article') : null;
     if (block && block.textContent) context = block.textContent.trim().slice(0, 4000);
-    state.essay.selection = { text: text.slice(0, 6000), context, range: range.cloneRange() };
+    state.essay.selection = { text: text.slice(0, 6000), context, range: range.cloneRange(), sig };
     state.essay.data = null; state.essay.error = null; state.essay.request = null;
     paintMarks(rects);
     openPanel('essay');
+    runEssay('Make it clearer');
   }
-  document.addEventListener('mouseup', () => setTimeout(captureSelection, 10));
+  let skipMouseupUntil = 0;
+  document.addEventListener('mouseup', (e) => {
+    if (Date.now() < skipMouseupUntil) return;
+    if (host.contains(e.target)) return;
+    setTimeout(captureSelection, 10);
+  });
   document.addEventListener('keyup', (e) => { if (e.shiftKey || e.key === 'Shift') setTimeout(captureSelection, 10); });
 
   /* ---------- circling ---------- */
@@ -368,40 +424,59 @@
   window.addEventListener('resize', sizeCanvas);
   sizeCanvas();
 
+  const PEN_CURSOR = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'30\' height=\'30\' viewBox=\'0 0 30 30\'%3E%3Cpath d=\'M4 26l2.2-6.4L20.6 5.2a2.6 2.6 0 013.7 0l.5.5a2.6 2.6 0 010 3.7L10.4 23.8 4 26z\' fill=\'%237BC67B\' stroke=\'%2325603A\' stroke-width=\'1.6\' stroke-linejoin=\'round\'/%3E%3C/svg%3E") 3 27, crosshair';
   function startCircling() {
     state.circling = true;
     points = [];
     layer.classList.add('ps-circling');
+    document.documentElement.style.cursor = PEN_CURSOR;
     hint.hidden = false;
     redraw();
   }
   function stopCircling() {
     state.circling = false;
+    drawing = false;
     layer.classList.remove('ps-circling');
+    document.documentElement.style.cursor = '';
     hint.hidden = true;
   }
-  canvas.addEventListener('pointerdown', (e) => {
-    if (!state.circling) return;
+  // Listeners live on the document (canvas stays click-through) so native text
+  // selection still works while circling: a straight drag over text is a highlight.
+  document.addEventListener('pointerdown', (e) => {
+    if (!state.circling || host.contains(e.target)) return;
     drawing = true;
     points = [{ x: e.clientX, y: e.clientY }];
     redraw();
-  });
-  canvas.addEventListener('pointermove', (e) => {
+  }, true);
+  document.addEventListener('pointermove', (e) => {
     if (!drawing) return;
     points.push({ x: e.clientX, y: e.clientY });
     redraw();
-  });
-  canvas.addEventListener('pointerup', async () => {
+  }, true);
+  document.addEventListener('pointerup', async () => {
     if (!drawing) return;
     drawing = false;
-    stopCircling();
-    if (points.length < 8) { toast('Draw a bigger circle around the problem.'); redraw(); return; }
+    const sel = window.getSelection();
+    const selText = sel && !sel.isCollapsed ? sel.toString().trim() : '';
     const xs = points.map((p) => p.x), ys = points.map((p) => p.y);
+    const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+    let pathLen = 0;
+    for (let i = 1; i < points.length; i++) pathLen += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+    const straight = pathLen < 1.7 * Math.hypot(w, h);
+    stopCircling();
+    if (selText.length >= 4 && straight) {
+      skipMouseupUntil = Date.now() + 400;
+      captureSelection();
+      redraw();
+      return;
+    }
+    if (selText && sel) sel.removeAllRanges();
+    if (points.length < 8) { toast('Draw a bigger circle around the problem.'); redraw(); return; }
     const pad = 12;
     const x = Math.max(0, Math.min(...xs) - pad), y = Math.max(0, Math.min(...ys) - pad);
-    const w = Math.min(window.innerWidth - x, Math.max(...xs) - Math.min(...xs) + pad * 2);
-    const h = Math.min(window.innerHeight - y, Math.max(...ys) - Math.min(...ys) + pad * 2);
-    if (w < 20 || h < 20) { toast('That circle was too small — try again.'); redraw(); return; }
+    const cw = Math.min(window.innerWidth - x, w + pad * 2);
+    const ch = Math.min(window.innerHeight - y, h + pad * 2);
+    if (cw < 20 || ch < 20) { toast('That circle was too small — try again.'); redraw(); return; }
     setThinking(true);
     const shot = await send({ type: 'capture' });
     if (!shot.ok) { setThinking(false); toast('Panda could not capture this tab: ' + shot.error); return; }
@@ -409,25 +484,26 @@
     img.onload = () => {
       const scale = img.naturalWidth / window.innerWidth;
       const out = document.createElement('canvas');
-      const os = Math.min(1, 1400 / Math.max(w * scale, h * scale));
-      out.width = Math.round(w * scale * os); out.height = Math.round(h * scale * os);
+      const os = Math.min(1, 1400 / Math.max(cw * scale, ch * scale));
+      out.width = Math.round(cw * scale * os); out.height = Math.round(ch * scale * os);
       const c2 = out.getContext('2d');
       c2.fillStyle = '#fff'; c2.fillRect(0, 0, out.width, out.height);
-      c2.drawImage(img, x * scale, y * scale, w * scale, h * scale, 0, 0, out.width, out.height);
+      c2.drawImage(img, x * scale, y * scale, cw * scale, ch * scale, 0, 0, out.width, out.height);
       state.tutor = { data: null, revealed: 0, question: null, loading: false, error: null, crop: out.toDataURL('image/jpeg', 0.92) };
       openPanel('tutor');
       runTutor();
     };
     img.onerror = () => { setThinking(false); toast('Panda could not read the screenshot.'); };
     img.src = shot.dataUrl;
-  });
+  }, true);
+  document.addEventListener('pointercancel', () => { if (drawing) stopCircling(); }, true);
 
   /* ---------- events ---------- */
   root.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-act]');
     if (!btn) return;
     const act = btn.dataset.act;
-    if (act === 'menu') { menu.hidden = !menu.hidden; bubble.hidden = true; }
+    if (act === 'menu') { if (suppressClick) { suppressClick = false; return; } menu.hidden = !menu.hidden; bubble.hidden = true; }
     else if (act === 'circle') { menu.hidden = true; startCircling(); }
     else if (act === 'improve') { menu.hidden = true; openPanel('essay'); if (!state.essay.selection) toast('Highlight a sentence on the page to get coaching.'); }
     else if (act === 'close') { closePanel(); }

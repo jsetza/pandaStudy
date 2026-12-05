@@ -5,4 +5,9 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   server: { port: 5180, host: true, strictPort: true },
+  build: {
+    rollupOptions: {
+      input: { main: 'index.html', app: 'app/index.html' },
+    },
+  },
 })

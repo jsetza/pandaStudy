@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>pandaStudy practice page — circle, highlight, learn</title>
+<meta name="description" content="A seeded test drive for the pandaStudy Chrome extension: a worksheet to circle, an editable essay to highlight, and live detection of the panda." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='26' cy='24' r='15' fill='%23221F1D'/%3E%3Ccircle cx='74' cy='24' r='15' fill='%23221F1D'/%3E%3Ccircle cx='50' cy='54' r='38' fill='%23fff' stroke='%23221F1D' stroke-width='3'/%3E%3Cellipse cx='35' cy='48' rx='11' ry='13' fill='%23221F1D'/%3E%3Cellipse cx='65' cy='48' rx='11' ry='13' fill='%23221F1D'/%3E%3Ccircle cx='36' cy='46' r='4' fill='%23fff'/%3E%3Ccircle cx='64' cy='46' r='4' fill='%23fff'/%3E%3Cellipse cx='50' cy='66' rx='6' ry='4.5' fill='%23221F1D'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --paper: #FBF7EF; --paper-deep: #F3EDE1; --ink: #1E1B18; --ink-soft: #5B534A;
+    --bamboo: #7BC67B; --bamboo-deep: #3F8F52; --bamboo-dark: #25603A; --bamboo-mist: #E7F5E4; --bamboo-glow: #A8E6A1;
+    --amber: #F2B23E; --amber-mist: #FDF0D8; --sky: #5FA8D3; --sky-mist: #E4F1FA; --berry: #E4658A; --berry-mist: #FCE7EE;
+    --gray: #D9D3C9;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; color: var(--ink); font-family: Nunito, ui-rounded, system-ui, sans-serif;
+    background:
+      radial-gradient(900px 520px at 10% -8%, rgba(123,198,123,.26), transparent 62%),
+      radial-gradient(760px 480px at 96% 2%, rgba(242,178,62,.18), transparent 60%),
+      radial-gradient(820px 620px at 80% 104%, rgba(95,168,211,.16), transparent 62%),
+      linear-gradient(168deg, #fdfbf6 0%, #fbf7ef 42%, #f4efe3 100%);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; opacity: .45; mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.14'/%3E%3C/svg%3E");
+  }
+  * { scrollbar-width: thin; scrollbar-color: rgba(123,198,123,.75) rgba(30,27,24,.05); }
+  *::-webkit-scrollbar { width: 10px; height: 10px; }
+  *::-webkit-scrollbar-track { background: rgba(30,27,24,.045); border-radius: 999px; }
+  *::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #a8e6a1, #7bc67b 60%, #3f8f52); border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+  *::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #7bc67b, #3f8f52); background-clip: padding-box; }
+
+  .wrap { position: relative; max-width: 880px; margin: 0 auto; padding: 24px 20px 72px; }
+  @media (min-width: 900px) { .wrap { padding-left: 132px; } }
+  @media (max-width: 899px) { .wrap { padding-top: 168px; } }
+
+  .status {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    border-radius: 16px; padding: 12px 16px; border: 1px solid var(--gray);
+    background: rgba(255,255,255,.85); box-shadow: 0 1px 2px rgba(30,27,24,.04), 0 12px 28px -12px rgba(37,96,58,.18);
+    font-weight: 800; font-size: 14px;
+  }
+  .status .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--amber); animation: pulse 1.6s ease-in-out infinite; }
+  .status.on { border-color: rgba(123,198,123,.6); background: var(--bamboo-mist); color: var(--bamboo-dark); }
+  .status.on .dot { background: var(--bamboo-deep); animation: none; }
+  .status.off { border-color: rgba(242,178,62,.55); background: var(--amber-mist); }
+  @keyframes pulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.7); opacity: .55; } }
+
+  h1 { font-family: 'Baloo 2', Nunito, sans-serif; font-size: clamp(30px, 5vw, 42px); line-height: 1.08; margin: 22px 0 8px; letter-spacing: -.01em; }
+  h1 em { font-style: normal; background: linear-gradient(90deg, var(--bamboo-deep), var(--bamboo) 55%, var(--sky)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lede { color: var(--ink-soft); font-weight: 600; font-size: 16px; line-height: 1.6; max-width: 62ch; margin: 0; }
+
+  .card {
+    background: #fff; border: 1px solid #fff; border-radius: 20px; padding: 22px;
+    box-shadow: 0 1px 2px rgba(30,27,24,.04), 0 12px 28px -12px rgba(37,96,58,.18);
+    margin-top: 22px;
+  }
+  .kicker { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; border: 1px solid rgba(123,198,123,.45); background: rgba(231,245,228,.75); color: var(--bamboo-dark); padding: 5px 12px; font-size: 11px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; }
+  h2 { font-family: 'Baloo 2', Nunito, sans-serif; font-size: 23px; margin: 12px 0 6px; }
+  .hint { color: var(--ink-soft); font-weight: 600; font-size: 14px; line-height: 1.55; margin: 0 0 14px; }
+
+  .prob { display: flex; align-items: center; gap: 14px; border: 1px solid rgba(217,211,201,.8); background: rgba(251,247,239,.75); border-radius: 14px; padding: 14px 16px; margin-top: 10px; transition: transform .18s ease, box-shadow .18s ease; }
+  .prob:hover { transform: translateY(-2px); box-shadow: 0 10px 22px -12px rgba(37,96,58,.35); }
+  .prob .n { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: linear-gradient(135deg, var(--bamboo), var(--bamboo-deep)); color: #fff; font-weight: 900; font-size: 14px; box-shadow: 0 0 0 4px rgba(123,198,123,.2); }
+  .prob .math { font-size: 21px; font-weight: 700; font-family: 'Baloo 2', Nunito, serif; }
+  .prob .math i { font-style: italic; font-family: Georgia, 'Times New Roman', serif; }
+  .prob .tag { margin-left: auto; font-size: 11px; font-weight: 800; color: var(--ink-soft); background: #fff; border: 1px solid rgba(217,211,201,.8); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+
+  .essay {
+    border: 1px dashed rgba(123,198,123,.6); background: rgba(231,245,228,.35); border-radius: 14px;
+    padding: 18px 20px; font-size: 16.5px; line-height: 1.85; font-weight: 600; outline: none;
+  }
+  .essay:focus { border-style: solid; border-color: var(--bamboo); box-shadow: 0 0 0 4px rgba(123,198,123,.22); background: #fff; }
+  .essay p { margin: 0 0 12px; }
+  .essay p:last-child { margin-bottom: 0; }
+  .essay ::selection { background: rgba(123,198,123,.45); }
+
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; border-radius: 12px; padding: 10px 16px; font: 800 14px Nunito, sans-serif; color: #fff; background: linear-gradient(135deg, #8ed487, #5fb368 52%, #3f8f52); box-shadow: 0 0 0 4px rgba(123,198,123,.2); transition: transform .15s ease, filter .15s ease; text-decoration: none; }
+  .btn:hover { filter: brightness(1.05); transform: translateY(-1px); }
+  .btn:active { transform: scale(.97); }
+  .btn.ghost { background: #fff; color: var(--ink); border: 1px solid rgba(217,211,201,.9); box-shadow: 0 2px 6px rgba(30,27,24,.08); }
+  .btn.ghost:hover { border-color: var(--bamboo); color: var(--bamboo-dark); }
+  code.addr { background: #fff; border: 1px solid rgba(217,211,201,.9); border-radius: 10px; padding: 8px 12px; font: 800 13px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); }
+
+  ul.checks { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 9px; }
+  ul.checks li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; font-weight: 700; color: var(--ink-soft); line-height: 1.5; }
+  ul.checks li b { color: var(--ink); }
+  ul.checks .tick { flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; background: var(--bamboo-mist); border: 1px solid rgba(123,198,123,.6); display: grid; place-items: center; color: var(--bamboo-dark); font-size: 11px; font-weight: 900; }
+
+  .note { margin-top: 14px; border-radius: 12px; border: 1px solid rgba(95,168,211,.4); background: var(--sky-mist); padding: 12px 14px; font-size: 13px; font-weight: 700; color: var(--ink-soft); line-height: 1.55; }
+  footer { margin-top: 30px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; color: var(--ink-soft); font-size: 13px; font-weight: 700; }
+  footer a { color: var(--bamboo-deep); font-weight: 800; text-decoration: underline; text-decoration-color: rgba(123,198,123,.5); text-underline-offset: 4px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="status" id="status" role="status" aria-live="polite">
+    <span class="dot" aria-hidden="true"></span>
+    <span id="statusText">Looking for the panda on this page…</span>
+  </div>
+
+  <h1>A perfect test drive, <em>seeded and ready.</em></h1>
+  <p class="lede">
+    This page exists so you can try every pandaStudy move in one place: circle a real problem, highlight a real
+    sentence, and watch the timer ride along. It works in a <b>Chrome tab</b> — the Qoder in-app browser is a preview
+    surface and cannot load extensions.
+  </p>
+
+  <section class="card" id="load">
+    <span class="kicker">🧩 First, once</span>
+    <h2>Load the extension in Chrome</h2>
+    <p class="hint">
+      Open <b>chrome://extensions</b>, turn on <b>Developer mode</b> (top right), click <b>Load unpacked</b>, and select
+      the folder <b>pandastudy-extension</b> — a ready copy sits in your home folder. Then reload this page.
+    </p>
+    <div class="row">
+      <code class="addr" id="addr">chrome://extensions</code>
+      <button class="btn" id="copyAddr" type="button">⧉ Copy address</button>
+      <code class="addr">~/pandastudy-extension</code>
+    </div>
+    <div class="note" id="loadNote">
+      The status bar above turns green the moment the panda arrives. No panda after loading? Check that Developer mode
+      is on and that you selected the <b>folder</b>, not the zip or a file inside it.
+    </div>
+  </section>
+
+  <section class="card" id="circle">
+    <span class="kicker">✏️ Move 1</span>
+    <h2>Circle a problem</h2>
+    <p class="hint">Click the panda (top-left) → <b>Circle a problem</b> → drag a glowing loop around any row below and release.</p>
+    <div class="prob"><span class="n">1</span><span class="math">∫ <i>x</i>·<i>e<sup>x</sup></i> d<i>x</i></span><span class="tag">integration by parts</span></div>
+    <div class="prob"><span class="n">2</span><span class="math">d/d<i>x</i> [ <i>x</i>² · ln <i>x</i> ]</span><span class="tag">product rule</span></div>
+    <div class="prob"><span class="n">3</span><span class="math">lim<sub><i>x</i>→0</sub> (sin 3<i>x</i>) / <i>x</i></span><span class="tag">standard limit</span></div>
+    <ul class="checks">
+      <li><span class="tick">✓</span><span>The panel restates your circle in proper math, then asks <b>what you're stuck on</b>.</span></li>
+      <li><span class="tick">✓</span><span><b>Next step →</b> reveals one step at a time; the last card boxes the answer and names the key idea.</span></li>
+    </ul>
+  </section>
+
+  <section class="card" id="write">
+    <span class="kicker">📝 Move 2</span>
+    <h2>Highlight, then replace for real</h2>
+    <p class="hint">
+      This essay is <b>editable</b>, so <b>Replace in page</b> genuinely swaps your highlight. Select the weak sentence
+      in the first paragraph, pick a coaching chip, and try a suggestion.
+    </p>
+    <div class="essay" id="essay" contenteditable="true" spellcheck="false" aria-label="Practice essay, editable">
+      <p>The library at midnight is basically a different building. During the day it is all noise and printers, but after eleven the stacks go quiet and the lamps make little islands of light on the tables. I get more done in those two hours than in the whole afternoon, which is something I have noticed for a while now.</p>
+      <p>My friend says she works better in the morning, and I believe her, but my brain does not switch on until the building empties out. Maybe focus is less about discipline and more about finding the room that matches your head.</p>
+    </div>
+    <div class="row">
+      <button class="btn ghost" id="resetEssay" type="button">↺ Reset essay</button>
+      <span class="hint" style="margin:0">Edits stay until you reset or reload.</span>
+    </div>
+    <ul class="checks">
+      <li><span class="tick">✓</span><span>Highlighting paints soft green marks over your selection and opens the writing coach.</span></li>
+      <li><span class="tick">✓</span><span>Each suggestion explains its writing move; <b>Replace in page</b> edits the paragraph above in place.</span></li>
+    </ul>
+  </section>
+
+  <section class="card" id="timer">
+    <span class="kicker">⏱ Move 3</span>
+    <h2>Start the focus timer</h2>
+    <p class="hint">Click the pill under the panda to start; click again to pause; ↺ resets. It survives reloads.</p>
+    <ul class="checks">
+      <li><span class="tick">✓</span><span>At <b>25:00</b> the panda pops a bubble: “25 min done! Stretch break? 🎋” with Stretch / Keep going.</span></li>
+      <li><span class="tick">✓</span><span><b>Esc</b> closes the panel, the menu, or circling mode at any moment.</span></li>
+    </ul>
+    <div class="note">Demo mode is on by default, so every response is instant and offline-safe. The toolbar popup switches to live mode with your own key.</div>
+  </section>
+
+  <footer>
+    <span>🐼 pandaStudy practice page · demo mode friendly</span>
+    <a href="./index.html">← Back to the landing page</a>
+  </footer>
+</div>
+
+<script>
+  const status = document.getElementById('status');
+  const statusText = document.getElementById('statusText');
+  const essay = document.getElementById('essay');
+  const originalEssay = essay.innerHTML;
+
+  function detect() {
+    const host = document.getElementById('pandastudy-host');
+    const on = !!(host && host.shadowRoot && host.shadowRoot.querySelector('.ps-panda-btn'));
+    status.classList.toggle('on', on);
+    status.classList.toggle('off', !on);
+    statusText.textContent = on
+      ? 'Panda detected on this page — go circle something ✓'
+      : 'No panda yet — load the extension below, then reload this page';
+    return on;
+  }
+  detect();
+  const poll = setInterval(() => { if (detect()) clearInterval(poll); }, 600);
+  setTimeout(() => clearInterval(poll), 60000);
+
+  document.getElementById('resetEssay').addEventListener('click', () => { essay.innerHTML = originalEssay; });
+
+  const copyBtn = document.getElementById('copyAddr');
+  copyBtn.addEventListener('click', async () => {
+    const text = 'chrome://extensions';
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; }
+    catch {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.cssText = 'position:fixed;opacity:0';
+      document.body.appendChild(ta); ta.select();
+      try { ok = document.execCommand('copy'); } catch { ok = false; }
+      ta.remove();
+    }
+    copyBtn.textContent = ok ? 'Copied ✓' : 'Press ⌘C';
+    if (!ok) {
+      const range = document.createRange();
+      range.selectNodeContents(document.getElementById('addr'));
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    }
+    setTimeout(() => { copyBtn.textContent = '⧉ Copy address'; }, 2200);
+  });
+</script>
+</body>
+</html>
