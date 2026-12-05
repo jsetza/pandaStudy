@@ -144,6 +144,11 @@
     .ps-recap .ps-row { margin-top: 8px; align-items: center; }
     .ps-recap .ps-close { margin-left: auto; width: 26px; height: 26px; flex: none; }
     .ps-demo { position: fixed; right: 16px; bottom: 16px; width: 240px; background: #fff; border: 1px solid rgba(242,178,62,.55); border-radius: 16px; box-shadow: 0 24px 48px -18px rgba(37,96,58,.4); padding: 10px; display: flex; flex-direction: column; gap: 6px; pointer-events: auto; animation: ps-pop .22s both; }
+    .ps-demo-head { display: flex; align-items: center; gap: 6px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .ps-demo-head .ps-label { flex: 1; }
+    .ps-grip { font-size: 11px; color: rgba(91,83,74,.5); letter-spacing: 2px; }
+    .ps-demo.ps-dragging { box-shadow: 0 32px 64px -20px rgba(37,96,58,.55); }
+    .ps-demo.ps-dragging .ps-demo-head { cursor: grabbing; }
     .ps-demo .ps-label { display: flex; align-items: center; }
     .ps-demo .ps-close { margin-left: auto; width: 24px; height: 24px; }
     .ps-demo button.ps-btn { padding: 8px 10px; font-size: 12.5px; }
@@ -218,7 +223,7 @@
     <div class="ps-toast" hidden></div>
     <div class="ps-recap" hidden></div>
     <div class="ps-demo" hidden>
-      <p class="ps-label">🎋 Demo panel<button class="ps-close" data-act="demo-close" aria-label="Close demo panel">✕</button></p>
+      <div class="ps-demo-head"><span class="ps-grip" aria-hidden="true">⠿</span><p class="ps-label">🎋 Demo panel</p><button class="ps-close" data-act="demo-close" aria-label="Close demo panel">✕</button></div>
       <button class="ps-btn ps-soft" data-act="demo-seed">Seed 2 weeks of history</button>
       <button class="ps-btn ps-ghost" data-act="demo-skip">Skip 1 day</button>
       <button class="ps-btn ps-ghost" data-act="demo-reset">Reset</button>
@@ -520,7 +525,48 @@
     recapEl.hidden = true;
     toast('Panda life reset.');
   }
-  function toggleDemo(show) { demoEl.hidden = show === undefined ? !demoEl.hidden : !show; }
+  function toggleDemo(show) { demoEl.hidden = show === undefined ? !demoEl.hidden : !show; if (!demoEl.hidden) applyDemoPos(); }
+  let demoPos = null;
+  const demoHead = $('.ps-demo-head');
+  function applyDemoPos() {
+    if (!demoPos) return;
+    const w = demoEl.offsetWidth || 240, h = demoEl.offsetHeight || 190;
+    demoPos.x = Math.max(8, Math.min(window.innerWidth - w - 8, demoPos.x));
+    demoPos.y = Math.max(8, Math.min(window.innerHeight - h - 8, demoPos.y));
+    demoEl.style.left = demoPos.x + 'px';
+    demoEl.style.top = demoPos.y + 'px';
+    demoEl.style.right = 'auto';
+    demoEl.style.bottom = 'auto';
+  }
+  chrome.storage.local.get({ ps_demo_pos: null }).then((s) => {
+    if (s.ps_demo_pos && typeof s.ps_demo_pos.x === 'number') { demoPos = s.ps_demo_pos; applyDemoPos(); }
+  });
+  window.addEventListener('resize', applyDemoPos);
+  let demoDrag = null;
+  demoHead.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('[data-act]')) return;
+    const r = demoEl.getBoundingClientRect();
+    demoDrag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top, moved: false };
+    try { demoHead.setPointerCapture(e.pointerId); } catch { /* synthetic or released pointer */ }
+  });
+  demoHead.addEventListener('pointermove', (e) => {
+    if (!demoDrag || e.pointerId !== demoDrag.id) return;
+    const dx = e.clientX - demoDrag.sx, dy = e.clientY - demoDrag.sy;
+    if (!demoDrag.moved && Math.hypot(dx, dy) < 4) return;
+    demoDrag.moved = true;
+    demoEl.classList.add('ps-dragging');
+    demoPos = { x: demoDrag.ox + dx, y: demoDrag.oy + dy };
+    applyDemoPos();
+  });
+  function endDemoDrag(e) {
+    if (!demoDrag || e.pointerId !== demoDrag.id) return;
+    const moved = demoDrag.moved;
+    demoDrag = null;
+    demoEl.classList.remove('ps-dragging');
+    if (moved) chrome.storage.local.set({ ps_demo_pos: demoPos });
+  }
+  demoHead.addEventListener('pointerup', endDemoDrag);
+  demoHead.addEventListener('pointercancel', endDemoDrag);
 
   /* ---------- panel rendering ---------- */
   function openPanel(mode) {

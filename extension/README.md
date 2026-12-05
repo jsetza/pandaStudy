@@ -11,7 +11,7 @@ A Manifest V3 Chrome extension. A panda rides on every page (drag it anywhere �
   - **🔥 Streak** next to the timer; a day counts at 15+ focused minutes.
   - **Moods** — happy (studied today), hungry (1 day away, asks you to study), sleepy (2+ days, droopy ears and zzz). Starting the timer makes it happy instantly.
   - **📊 My study time** in the panda menu: today's total, a 7-day bar chart with a dashed average line, streak and bamboo bank.
-  - **Demo panel** — press `d` or hold the timer pill 3s: seed 2 weeks of realistic history, skip a day, or reset.
+  - **Demo panel** — press `d` or hold the timer pill 3s: seed 2 weeks of realistic history, skip a day, or reset. Drag its header to move it out of the way; it remembers where you put it.
   - In the tutor, `💡 Hint` and `🤔 Still tricky` log practice against the problem's topic (the model returns a short `topic` field), which is what feeds "Practice next".
 
 ## Load it
@@ -45,7 +45,7 @@ It is never injected into pages and never sent anywhere except the base URL you 
 
 ## Permissions, briefly
 
-- `storage` — timer, panda position, settings, and Panda Life history (`ps_life`, `ps_run`). Nothing leaves this browser.
+- `storage` — timer, panda and demo-panel positions, settings, and Panda Life history (`ps_life`, `ps_run`). Nothing leaves this browser.
 - `activeTab` + `tabs` — capture the visible tab **only when you circle something**, to crop your circle.
 - `<all_urls>` host permissions — the panda rides on the pages you study on; capture uses the active tab grant.
 
