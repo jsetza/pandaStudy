@@ -98,6 +98,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       sendResponse({ ok: true, dataUrl });
       return;
     }
+    if (msg && msg.type === 'open-site') {
+      await chrome.tabs.create({ url: chrome.runtime.getURL('site/app/index.html') });
+      sendResponse({ ok: true });
+      return;
+    }
     if (msg && (msg.type === 'tutor' || msg.type === 'essay')) {
       const cfg = await settings();
       if (cfg.demo) {

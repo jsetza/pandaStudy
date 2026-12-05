@@ -3,6 +3,7 @@ import { Panda } from '../components/Panda'
 import type { Mood } from './life'
 
 const POS_KEY = 'pandastudy_panda_pos'
+const HIDE_KEY = 'pandastudy_panda_hidden'
 
 type Props = {
   mood: Mood
@@ -28,6 +29,13 @@ export function LifePanda({ mood, munch, running, onToggleTimer, onStudyTime, on
   })
   const [menuOpen, setMenuOpen] = useState(false)
   const [bubbleDismissed, setBubbleDismissed] = useState(false)
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return localStorage.getItem(HIDE_KEY) === '1'
+    } catch {
+      return false
+    }
+  })
   const [dragging, setDragging] = useState(false)
   const drag = useRef<null | { id: number; sx: number; sy: number; ox: number; oy: number; moved: boolean }>(null)
   const suppressClick = useRef(false)
@@ -91,6 +99,25 @@ export function LifePanda({ mood, munch, running, onToggleTimer, onStudyTime, on
   const bubbleText =
     mood === 'hungry' ? "I'm hungry… study with me? 🎋" : 'zzz… wake me up with a study session 💤'
 
+  if (hidden) {
+    return (
+      <button
+        className="fixed bottom-3 left-3 z-40 flex items-center gap-1.5 rounded-full border border-panda-gray/50 bg-white/95 px-3 py-1.5 text-[12.5px] font-extrabold text-inkSoft shadow-pill hover:border-bamboo/60 hover:bg-bamboo-mist hover:text-bamboo-dark"
+        onClick={() => {
+          setHidden(false)
+          try {
+            localStorage.setItem(HIDE_KEY, '0')
+          } catch {
+            /* ignore */
+          }
+        }}
+        title="Show the panda again"
+      >
+        🐼 show panda
+      </button>
+    )
+  }
+
   return (
     <div
       id="life-panda"
@@ -119,6 +146,20 @@ export function LifePanda({ mood, munch, running, onToggleTimer, onStudyTime, on
                 }}
               >
                 {running ? '⏸ Pause focus' : '▶ Start focus'}
+              </button>
+              <button
+                className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2.5 text-left text-[14px] font-extrabold hover:bg-bamboo-mist hover:text-bamboo-dark"
+                onClick={() => {
+                  setMenuOpen(false)
+                  setHidden(true)
+                  try {
+                    localStorage.setItem(HIDE_KEY, '1')
+                  } catch {
+                    /* ignore */
+                  }
+                }}
+              >
+                🙈 Hide panda
               </button>
             </div>
           ) : (

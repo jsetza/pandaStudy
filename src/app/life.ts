@@ -17,12 +17,25 @@ export type Mood = 'happy' | 'hungry' | 'sleepy'
 
 const KEY = 'pandastudy_life_v1'
 
+// Inside the extension's bundled site, share the panda's chrome.storage data
+// instead of a separate localStorage silo.
+const extStorage: any =
+  typeof location !== 'undefined' && location.protocol === 'chrome-extension:' ? (globalThis as any).chrome?.storage?.local : null
+let extLife: Life | null = null
+
+export async function initLife(): Promise<void> {
+  if (!extStorage) return
+  const s = await extStorage.get({ ps_life: null })
+  if (s.ps_life && Array.isArray(s.ps_life.sessions)) extLife = { sessions: s.ps_life.sessions }
+}
+
 export function dayKey(d: Date | number): string {
   const dt = typeof d === 'number' ? new Date(d) : d
   return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
 }
 
 export function loadLife(): Life {
+  if (extStorage) return extLife || { sessions: [] }
   try {
     const raw = localStorage.getItem(KEY)
     if (raw) {
@@ -36,6 +49,11 @@ export function loadLife(): Life {
 }
 
 export function saveLife(life: Life) {
+  if (extStorage) {
+    extLife = life
+    extStorage.set({ ps_life: life })
+    return
+  }
   try {
     localStorage.setItem(KEY, JSON.stringify(life))
   } catch {
@@ -121,6 +139,17 @@ export function mood(life: Life, studying: boolean): Mood {
   if (d === null || d === 1) return 'hungry'
   if (d <= 0) return 'happy'
   return 'sleepy'
+}
+
+export function health(life: Life, liveMs = 0): number {
+  const d = daysSinceStudy(life)
+  const todayMin = todayTotal(life, liveMs).ms / MIN
+  const h = 62 + Math.min(24, todayMin * 0.48) + Math.min(14, streak(life, liveMs) * 2) - (d === null ? 10 : Math.min(40, d * 14))
+  return Math.max(0, Math.min(100, Math.round(h)))
+}
+
+export function healthLabel(h: number): string {
+  return h >= 80 ? 'Thriving' : h >= 55 ? 'Good' : h >= 30 ? 'Peckish' : 'Needs care'
 }
 
 export function logSession(life: Life, ms: number, problems: number, topics: Record<string, TopicStat>): Life {

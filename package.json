@@ -4,8 +4,8 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "npm run zip-extension && vite",
-    "build": "npm run zip-extension && tsc --noEmit && vite build",
+    "dev": "node scripts/sync-site.mjs && npm run zip-extension && vite",
+    "build": "tsc --noEmit && vite build && node scripts/sync-site.mjs && npm run zip-extension",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "zip-extension": "node scripts/make-icons.mjs && node scripts/zip-extension.mjs"

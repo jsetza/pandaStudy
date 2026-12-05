@@ -86,6 +86,8 @@ export default function App() {
   const mood = L.mood(life, running)
   const streakNow = L.streak(life, ms)
   const bambooNow = L.totalBamboo(life, ms, run.problems)
+  const healthNow = L.health(life, ms)
+  const inExt = location.protocol === 'chrome-extension:'
 
   function launchFly(n: number, fromEl: HTMLElement | null) {
     const panda = document.getElementById('life-panda')
@@ -192,7 +194,7 @@ export default function App() {
       <div className="workspace-bg" />
 
       <header className="relative z-20 mx-auto flex max-w-5xl flex-wrap items-center gap-2 px-4 pt-5 sm:px-6">
-        <a href="../" className="flex items-center gap-2.5 rounded-xl px-1 py-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-bamboo/35">
+        <a href={inExt ? './' : '../'} className="flex items-center gap-2.5 rounded-xl px-1 py-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-bamboo/35">
           <PandaMark size={34} />
           <span className="font-display text-[20px] font-extrabold leading-none">
             panda<span className="text-bamboo-deep">Study</span>
@@ -205,6 +207,12 @@ export default function App() {
           </span>
           <span className="rounded-full border border-bamboo/50 bg-bamboo-mist px-3 py-1.5 text-[13px] font-extrabold text-bamboo-dark shadow-pill tabular" title="Bamboo banked">
             🎋 {bambooNow}
+          </span>
+          <span
+            className={`rounded-full border px-3 py-1.5 text-[13px] font-extrabold shadow-pill tabular ${healthNow >= 55 ? 'border-bamboo/50 bg-bamboo-mist text-bamboo-dark' : healthNow >= 30 ? 'border-amber/50 bg-amber-mist text-[#8a6116]' : 'border-berry/50 bg-berry-mist text-[#a03a5c]'}`}
+            title={`Panda health ${healthNow}/100 — ${L.healthLabel(healthNow)}. Daily focus keeps it up.`}
+          >
+            ❤️ {healthNow}
           </span>
           <button
             className={`rounded-full border px-3.5 py-1.5 text-[14px] font-extrabold shadow-pill tabular ${running ? 'border-bamboo bg-bamboo-mist text-bamboo-dark' : 'border-panda-gray/60 bg-white text-inkSoft'} ${holding ? 'timer-held' : ''}`}
@@ -228,6 +236,11 @@ export default function App() {
           <button className="btn-ghost !px-3 !py-1.5 !text-[13px]" onClick={() => endSession(false)} aria-label="Reset timer and log the session">
             ↺
           </button>
+          {(running || ms > 0 || run.problems > 0) && (
+            <button className="btn-soft !px-3 !py-1.5 !text-[13px]" onClick={() => endSession(true)} title="Log this session and bank its bamboo">
+              ✅ Done
+            </button>
+          )}
           <button className="btn-ghost !px-3 !py-1.5 !text-[13px]" onClick={() => setShowTime(true)} aria-label="My study time">
             📊
           </button>
@@ -479,6 +492,17 @@ export default function App() {
                     {r}
                   </button>
                 ))}
+                <button
+                  className="btn-ghost !py-2 !text-[13px]"
+                  onClick={() => {
+                    setEInput('')
+                    setEData(null)
+                    setEError(null)
+                    setERequest('Make it clearer')
+                  }}
+                >
+                  ↺ New text
+                </button>
                 <button className="btn-primary ml-auto !py-2" disabled={eLoading || !eInput.trim()} onClick={() => askEssayNow(eRequest)}>
                   {eLoading ? 'Coaching…' : 'Coach it 🐼'}
                 </button>
@@ -522,7 +546,11 @@ export default function App() {
         )}
 
         <p className="mt-8 text-center text-[12px] font-bold text-inkSoft/80">
-          Progress is saved on this device · <a className="underline decoration-bamboo/50 underline-offset-4 hover:text-bamboo-dark" href="../">back to the landing page</a>
+          {inExt ? (
+            <>Running inside the pandaStudy extension — the panda on every page shares this data.</>
+          ) : (
+            <>Progress is saved on this device · <a className="underline decoration-bamboo/50 underline-offset-4 hover:text-bamboo-dark" href="../">back to the landing page</a></>
+          )}
         </p>
       </main>
 

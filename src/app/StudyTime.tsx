@@ -1,4 +1,4 @@
-import { MIN, fmtDuration, last7, streak, totalBamboo, todayTotal, type Life } from './life'
+import { MIN, fmtDuration, health, healthLabel, last7, streak, totalBamboo, todayTotal, type Life } from './life'
 
 type Props = { life: Life; liveMs: number; liveProblems: number; onClose: () => void }
 
@@ -71,6 +71,29 @@ export function StudyTime({ life, liveMs, liveProblems, onClose }: Props) {
             )
           })}
         </svg>
+
+        <div className="mt-4 rounded-2xl border border-bamboo/40 bg-bamboo-mist/70 px-3 py-2.5">
+          <p className="label-mini">Panda health</p>
+          <div className="mt-1.5 flex items-center gap-2.5">
+            <p className="font-display text-[22px] font-extrabold leading-none text-bamboo-dark tabular">❤️ {health(life, liveMs)}</p>
+            <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-ink/10">
+              <div
+                className="h-full rounded-full"
+                style={{
+                  width: `${health(life, liveMs)}%`,
+                  background:
+                    health(life, liveMs) >= 55
+                      ? 'linear-gradient(90deg,#A8E6A1,#7BC67B 60%,#3F8F52)'
+                      : health(life, liveMs) >= 30
+                        ? 'linear-gradient(90deg,#FDF0D8,#F2B23E)'
+                        : 'linear-gradient(90deg,#F2A0B5,#E4658A)',
+                }}
+              />
+            </div>
+            <p className="label-mini">{healthLabel(health(life, liveMs))}</p>
+          </div>
+          <p className="mt-1.5 text-[11px] font-bold text-inkSoft">Daily focus feeds panda. Skipped days bring health down — a session brings it back.</p>
+        </div>
 
         <div className="mt-4 grid grid-cols-2 gap-2">
           <div className="rounded-2xl border border-amber/40 bg-amber-mist px-3 py-2.5">

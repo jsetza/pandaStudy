@@ -60,6 +60,9 @@
     .ps-pill.ps-life { padding: 3px 9px; font-size: 11.5px; gap: 4px; }
     .ps-pill.ps-streak { border-color: rgba(242,178,62,.55); background: #FDF0D8; color: #8a6116; }
     .ps-pill.ps-bamboo { border-color: rgba(123,198,123,.55); background: #E7F5E4; color: #25603A; }
+    .ps-pill.ps-health { border-color: rgba(123,198,123,.55); background: #E7F5E4; color: #25603A; }
+    .ps-pill.ps-health.ps-mid { border-color: rgba(242,178,62,.55); background: #FDF0D8; color: #8a6116; }
+    .ps-pill.ps-health.ps-low { border-color: rgba(228,101,138,.5); background: #FCE7EE; color: #a03a5c; }
     .ps-pill.ps-held { box-shadow: 0 0 0 4px rgba(242,178,62,.4); }
     .ps-mini { width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(34,31,29,.16); background: #fff; color: #5B534A; font-size: 12px; box-shadow: 0 2px 6px rgba(30,27,24,.08); }
     .ps-mini:hover { color: #E4658A; border-color: #E4658A; }
@@ -83,6 +86,8 @@
     .ps-head b { font-size: 16px; font-weight: 800; display: block; }
     .ps-head span { font-size: 11.5px; font-weight: 700; color: #5B534A; }
     .ps-head .ps-tag { margin-left: auto; font-size: 10px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; background: #FDF0D8; border: 1px solid rgba(242,178,62,.5); color: #5B534A; border-radius: 999px; padding: 2px 8px; }
+    .ps-sitetab { border: 1px solid rgba(95,168,211,.55); background: #EAF3FA; color: #2b6a94; border-radius: 999px; padding: 4px 10px; font-size: 11.5px; font-weight: 800; }
+    .ps-sitetab:hover { background: #dcecf7; border-color: #5FA8D3; }
     .ps-close { width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(34,31,29,.16); background: #fff; color: #5B534A; }
     .ps-close:hover { color: #E4658A; border-color: #E4658A; }
     .ps-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; scrollbar-width: thin; scrollbar-color: rgba(123,198,123,.8) rgba(30,27,24,.05); }
@@ -139,10 +144,13 @@
     .ps-munchbamboo { position: absolute; left: 50%; top: 50px; transform: translateX(-50%); font-size: 18px; pointer-events: none; animation: ps-chomp 1.6s ease-in-out both; }
     .ps-munch .ps-panda-svg { animation: ps-chompsvg .4s ease-in-out 4; }
     .ps-fly { position: fixed; font-size: 20px; pointer-events: none; z-index: 5; animation: ps-fly .9s cubic-bezier(.3,.7,.4,1) both; }
-    .ps-recap { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); background: #fff; border: 1px solid rgba(123,198,123,.55); border-radius: 16px; box-shadow: 0 24px 48px -18px rgba(37,96,58,.45); padding: 12px 14px; pointer-events: auto; animation: ps-pop .25s cubic-bezier(.2,.9,.3,1.3) both; }
+    .ps-recap { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); background: #fff; border: 1px solid rgba(123,198,123,.55); border-radius: 16px; box-shadow: 0 24px 48px -18px rgba(37,96,58,.45); padding: 12px 14px; pointer-events: auto; animation: ps-pop .25s cubic-bezier(.2,.9,.3,1.3) both; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .ps-recap.ps-dragging { cursor: grabbing; box-shadow: 0 32px 64px -20px rgba(37,96,58,.55); }
     .ps-recap p { font-size: 13.5px; font-weight: 800; line-height: 1.5; }
     .ps-recap .ps-row { margin-top: 8px; align-items: center; }
     .ps-recap .ps-close { margin-left: auto; width: 26px; height: 26px; flex: none; }
+    .ps-restore { position: fixed; left: 12px; bottom: 12px; display: flex; align-items: center; gap: 6px; border: 1px solid rgba(34,31,29,.2); background: rgba(255,255,255,.94); border-radius: 999px; padding: 6px 12px; font-size: 12.5px; font-weight: 800; color: #5B534A; box-shadow: 0 6px 18px -6px rgba(30,27,24,.25); pointer-events: auto; font-variant-numeric: tabular-nums; }
+    .ps-restore:hover { color: #25603A; border-color: rgba(123,198,123,.7); background: #E7F5E4; }
     .ps-demo { position: fixed; right: 16px; bottom: 16px; width: 240px; background: #fff; border: 1px solid rgba(242,178,62,.55); border-radius: 16px; box-shadow: 0 24px 48px -18px rgba(37,96,58,.4); padding: 10px; display: flex; flex-direction: column; gap: 6px; pointer-events: auto; animation: ps-pop .22s both; }
     .ps-demo-head { display: flex; align-items: center; gap: 6px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
     .ps-demo-head .ps-label { flex: 1; }
@@ -176,7 +184,7 @@
     @keyframes ps-rise { from { transform: translateY(8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
     @keyframes ps-bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
     @keyframes ps-shimmer { from { background-position: -220% 0; } to { background-position: 220% 0; } }
-    @media (max-width: 640px) { .ps-panel { right: 8px; left: 8px; top: auto; bottom: 8px; width: auto; max-height: 72vh; } .ps-corner { left: 8px; top: 8px; width: 88px; } .ps-panda-btn, .ps-panda-svg { width: 64px; height: 64px; } .ps-recap { bottom: auto; top: 64px; } .ps-demo { right: 8px; bottom: 8px; width: 210px; } .ps-toast { bottom: auto; top: 12px; } }
+    @media (max-width: 640px) { .ps-panel { right: 8px; left: 8px; top: auto; bottom: 8px; width: auto; max-height: 72vh; } .ps-corner { left: 8px; top: 8px; width: 150px; } .ps-panda-btn, .ps-panda-svg { width: 64px; height: 64px; } .ps-pill.ps-life { padding: 2px 5px; font-size: 9.5px; gap: 3px; } .ps-recap { bottom: auto; top: 64px; } .ps-demo { right: 8px; bottom: 8px; width: 210px; } .ps-toast { bottom: auto; top: 12px; } }
     @media (prefers-reduced-motion: reduce) { * { animation-duration: .001ms !important; animation-iteration-count: 1 !important; } }
   </style>
   <div class="ps-layer">
@@ -194,12 +202,16 @@
       <div class="ps-pillrow">
         <span class="ps-pill ps-life ps-streak" title="Days in a row with 15+ focused minutes">🔥 <span class="ps-streak-n">0</span></span>
         <span class="ps-pill ps-life ps-bamboo" title="Bamboo banked: 1 per 25 focused minutes + 1 per problem">🎋 <span class="ps-bamboo-n">0</span></span>
+        <span class="ps-pill ps-life ps-health" title="Panda health — daily focus keeps it up, skipped days bring it down">❤️ <span class="ps-health-n">0</span></span>
       </div>
       <div class="ps-menu" hidden>
         <p>Panda, help me…</p>
         <button data-act="circle">✏️ Circle a problem</button>
         <button data-act="improve">📝 Improve my writing</button>
         <button data-act="stats">📊 My study time</button>
+        <button data-act="done-session">✅ Done studying</button>
+        <button data-act="site">🌐 My study site</button>
+        <button data-act="hide">🙈 Hide panda</button>
       </div>
       <div class="ps-bubble" hidden>
         <p>25 min done! Stretch break? 🎋</p>
@@ -216,12 +228,14 @@
         ${PANDA_SVG}
         <div><b class="ps-title">Panda tutor</b><span class="ps-sub">One step at a time</span></div>
         <span class="ps-tag" hidden>demo</span>
+        <button class="ps-sitetab" data-act="site" title="Open the full pandaStudy site with your data">🌐 Site</button>
         <button class="ps-close" data-act="close" aria-label="Close panel">✕</button>
       </div>
       <div class="ps-body"></div>
     </aside>
     <div class="ps-toast" hidden></div>
     <div class="ps-recap" hidden></div>
+    <button class="ps-restore" data-act="show" hidden title="Show the panda again">🐼 <span class="ps-restore-time">00:00</span> · show</button>
     <div class="ps-demo" hidden>
       <div class="ps-demo-head"><span class="ps-grip" aria-hidden="true">⠿</span><p class="ps-label">🎋 Demo panel</p><button class="ps-close" data-act="demo-close" aria-label="Close demo panel">✕</button></div>
       <button class="ps-btn ps-soft" data-act="demo-seed">Seed 2 weeks of history</button>
@@ -249,6 +263,10 @@
   const zzzEl = $('.ps-zzz');
   const heartsEl = $('.ps-hearts');
   const munchEl = $('.ps-munchbamboo');
+  const restoreEl = $('.ps-restore');
+  let hidden = false;
+  function applyHidden() { corner.hidden = hidden; restoreEl.hidden = !hidden; }
+  chrome.storage.local.get({ ps_hidden: false }).then((s) => { hidden = !!s.ps_hidden; applyHidden(); });
 
   const state = {
     mode: null,
@@ -339,6 +357,7 @@
     $('.ps-pill-time').textContent = fmt(state.timer.elapsed);
     $('.ps-pill-icon').textContent = state.timer.running ? '❚❚' : '▶';
     $('.ps-pill').classList.toggle('ps-on', state.timer.running);
+    $('.ps-restore-time').textContent = fmt(state.timer.elapsed);
   }
   setInterval(() => {
     if (!state.timer.running) return;
@@ -377,9 +396,15 @@
     return { ms: t.ms + run.ms, problems: t.problems + run.problems };
   }
   function totalBamboo() {
-    let ms = run.ms, p = run.problems;
-    life.sessions.forEach((s) => { ms += s.ms; p += s.problems; });
-    return Math.floor(ms / FOCUS_BLOCK) + p;
+    const totals = dayTotals();
+    const today = dayKey(Date.now());
+    let sum = 0;
+    for (const key of Object.keys(totals)) {
+      if (key === today) continue;
+      sum += Math.floor(totals[key].ms / FOCUS_BLOCK) + totals[key].problems;
+    }
+    const t = todayTotal();
+    return sum + Math.floor(t.ms / FOCUS_BLOCK) + t.problems;
   }
   function streak() {
     const totals = dayTotals();
@@ -421,6 +446,13 @@
     return out;
   }
   const fmtDuration = (ms) => { const m = Math.floor(ms / LMIN); const h = Math.floor(m / 60); return h ? h + 'h ' + (m % 60) + 'm' : m + 'm'; };
+  function health() {
+    const d = daysSinceStudy();
+    const todayMin = todayTotal().ms / LMIN;
+    const h = 62 + Math.min(24, todayMin * 0.48) + Math.min(14, streak() * 2) - (d === null ? 10 : Math.min(40, d * 14));
+    return Math.max(0, Math.min(100, Math.round(h)));
+  }
+  const healthLabel = (h) => (h >= 80 ? 'Thriving' : h >= 55 ? 'Good' : h >= 30 ? 'Peckish' : 'Needs care');
   function bumpTopic(topic, kind) {
     const t = (run.topics[topic] = run.topics[topic] || { solved: 0, hints: 0, mistakes: 0 });
     t[kind] += 1;
@@ -429,6 +461,12 @@
   function paintLife() {
     $('.ps-streak-n').textContent = streak();
     $('.ps-bamboo-n').textContent = totalBamboo();
+    const h = health();
+    $('.ps-health-n').textContent = h;
+    const hp = $('.ps-pill.ps-health');
+    hp.classList.toggle('ps-mid', h < 55 && h >= 30);
+    hp.classList.toggle('ps-low', h < 30);
+    hp.title = 'Panda health ' + h + '/100 — ' + healthLabel(h) + '. Daily focus keeps it up.';
     const m = mood();
     corner.classList.toggle('ps-mood-happy', m === 'happy');
     corner.classList.toggle('ps-mood-hungry', m === 'hungry');
@@ -451,13 +489,14 @@
     const next = practiceNext();
     recapEl.innerHTML = '<p>Today: ' + fmtDuration(today.ms) + ' focused · ' + today.problems + ' problem' + (today.problems === 1 ? '' : 's') + ' · 🎋 +' + gained + ' bamboo' +
       (next ? ' · Practice next: <button class="ps-chip" style="padding:2px 10px;font-size:12px" data-act="recap-practice" data-value="' + esc(next) + '">' + esc(next) + '</button>' : '') +
-      '</p><div class="ps-row"><span class="ps-label">session logged on this device</span><button class="ps-close" data-act="recap-close" aria-label="Dismiss recap">✕</button></div>';
+      '</p><div class="ps-row"><span class="ps-grip" aria-hidden="true">⠿</span><span class="ps-label">session logged on this device · drag to move</span><button class="ps-close" data-act="recap-close" aria-label="Dismiss recap">✕</button></div>';
     recapEl.hidden = false;
     bubble.hidden = true;
     paintLife();
     if (gained > 0) setTimeout(() => launchFly(gained, recapEl), 400);
   }
   function launchFly(n, fromEl) {
+    if (hidden) return;
     const from = fromEl.getBoundingClientRect();
     const to = pandaBtn.getBoundingClientRect();
     const tx = to.left + to.width / 2, ty = to.top + to.height / 2;
@@ -497,7 +536,9 @@
     const sessions = [];
     for (let i = 13; i >= 0; i--) {
       if (i === 9) continue;
-      const end = Date.now() - i * DAY - Math.floor(rnd() * 6) * 3600000;
+      const at = new Date(Date.now() - i * DAY);
+      at.setHours(16, 0, 0, 0);
+      const end = at.getTime() + Math.floor(rnd() * 6) * 3600000;
       const ms = (30 + Math.floor(rnd() * 100)) * LMIN;
       const problems = 1 + Math.floor(rnd() * 4);
       const topics = {};
@@ -568,6 +609,36 @@
   demoHead.addEventListener('pointerup', endDemoDrag);
   demoHead.addEventListener('pointercancel', endDemoDrag);
 
+  /* ---------- movable session recap ---------- */
+  let recapDrag = null;
+  recapEl.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('[data-act]')) return;
+    const r = recapEl.getBoundingClientRect();
+    recapDrag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top, moved: false };
+    try { recapEl.setPointerCapture(e.pointerId); } catch { /* synthetic or released pointer */ }
+  });
+  recapEl.addEventListener('pointermove', (e) => {
+    if (!recapDrag || e.pointerId !== recapDrag.id) return;
+    const dx = e.clientX - recapDrag.sx, dy = e.clientY - recapDrag.sy;
+    if (!recapDrag.moved && Math.hypot(dx, dy) < 4) return;
+    recapDrag.moved = true;
+    recapEl.classList.add('ps-dragging');
+    const w = recapEl.offsetWidth, h = recapEl.offsetHeight;
+    const x = Math.max(8, Math.min(window.innerWidth - w - 8, recapDrag.ox + dx));
+    const y = Math.max(8, Math.min(window.innerHeight - h - 8, recapDrag.oy + dy));
+    recapEl.style.left = x + 'px';
+    recapEl.style.top = y + 'px';
+    recapEl.style.bottom = 'auto';
+    recapEl.style.transform = 'none';
+  });
+  function endRecapDrag(e) {
+    if (!recapDrag || e.pointerId !== recapDrag.id) return;
+    recapDrag = null;
+    recapEl.classList.remove('ps-dragging');
+  }
+  recapEl.addEventListener('pointerup', endRecapDrag);
+  recapEl.addEventListener('pointercancel', endRecapDrag);
+
   /* ---------- panel rendering ---------- */
   function openPanel(mode) {
     state.mode = mode;
@@ -576,7 +647,13 @@
     $('.ps-sub').textContent = mode === 'essay' ? 'Your ideas, sharpened' : mode === 'stats' ? 'Last 7 days on this device' : 'One step at a time';
     render();
   }
-  function closePanel() { layer.classList.remove('ps-open'); state.mode = null; }
+  function closePanel() {
+    layer.classList.remove('ps-open');
+    state.mode = null;
+    points = [];
+    redraw();
+    paintMarks([]);
+  }
   function setThinking(on) {
     state.thinking = on;
     $('.ps-panda-btn').classList.toggle('ps-thinking', on);
@@ -630,7 +707,7 @@
           html += t.solved
             ? '<div class="ps-card ps-green"><p class="ps-text" style="margin:0">✅ Solved — +1 🎋 banked. Nice work!</p></div>'
             : '<div class="ps-row"><button class="ps-btn" data-act="tutor-solved" style="flex:1">✅ I solved it (+1 🎋)</button><button class="ps-btn ps-ghost" data-act="tutor-tricky" style="flex:1">🤔 Still tricky</button></div>';
-          html += '<div class="ps-row"><button class="ps-btn ps-ghost" data-act="tutor-change" style="flex:1">Ask another way</button><button class="ps-btn ps-soft" data-act="tutor-retry" style="flex:1">↻ Re-teach</button></div>';
+          html += '<div class="ps-row"><button class="ps-btn ps-ghost" data-act="tutor-change" style="flex:1">Ask another way</button><button class="ps-btn ps-ghost" data-act="tutor-retry" style="flex:1">↻ Re-teach</button><button class="ps-btn ps-soft" data-act="tutor-done" style="flex:1">✅ Done</button></div>';
         }
       }
     }
@@ -640,14 +717,14 @@
   function renderEssay() {
     const e = state.essay;
     if (!e.selection) {
-      body.innerHTML = '<div class="ps-empty">Highlight a sentence or paragraph anywhere on this page and it lands here automatically. Or paste it below — panda suggests 2–3 stronger versions and explains the writing move behind each. Your ideas stay yours.</div>' +
+      body.innerHTML = '<div class="ps-empty">Highlight a sentence or paragraph anywhere on this page and it lands here automatically — then you pick what to work on. Or paste it below. Panda suggests 2–3 stronger versions and explains the writing move behind each. Your ideas stay yours.</div>' +
         '<form class="ps-card" data-form="essay-manual"><p class="ps-label">your sentence</p><textarea class="ps-input ps-area" name="q" rows="4" placeholder="Paste or type the sentence you want coached…" aria-label="Sentence to coach"></textarea><div class="ps-row" style="margin-top:8px"><button class="ps-btn" type="submit">Coach it 🐼</button></div></form>';
       return;
     }
-    let html = '<div class="ps-card"><p class="ps-label">your highlight</p><p class="ps-quote">' + esc(e.selection.text) + '</p></div>';
-    html += '<div class="ps-card"><p class="ps-text" style="margin-top:0">What do you want help with?</p><div class="ps-chips" style="margin-top:8px">' +
+    let html = '<div class="ps-card"><p class="ps-label">your highlight</p><p class="ps-quote">' + esc(e.selection.text) + '</p><div class="ps-row" style="margin-top:8px"><button class="ps-btn ps-ghost" data-act="essay-new" style="flex:1">↺ New text</button><button class="ps-btn ps-soft" data-act="essay-done" style="flex:1">✅ Done</button></div></div>';
+    html += '<div class="ps-card"><p class="ps-text" style="margin-top:0">What do you want help with?</p><p class="ps-text" style="margin-top:4px;font-size:12px;color:#5B534A">Pick a move or type your own — panda only coaches after you ask.</p><div class="ps-chips" style="margin-top:8px">' +
       ['Strengthen the analysis', 'Make it clearer', 'Better topic sentence', 'Fix flow/grammar'].map((c) => '<button class="ps-chip' + (e.request === c ? ' ps-active' : '') + '" data-act="essay-chip" data-value="' + esc(c) + '">' + esc(c) + '</button>').join('') +
-      '</div><form class="ps-row" data-form="essay" style="margin-top:8px"><input class="ps-input" name="q" placeholder="Or type your own request…" aria-label="Your request"><button class="ps-btn" type="submit">→</button></form></div>';
+      '</div><form class="ps-row" data-form="essay" style="margin-top:8px"><input class="ps-input" name="q" placeholder="Or type your own request…" aria-label="Your request"><button class="ps-btn" type="submit">Coach it 🐼</button></form></div>';
     if (e.loading) html += '<div class="ps-loading"><i></i><i></i><i></i> Panda is coaching your sentence…</div><div class="ps-skel"></div>';
     if (e.error) html += '<div class="ps-card ps-error"><p class="ps-text">Oops — panda dropped that one. ' + esc(e.error) + '</p><div class="ps-row" style="margin-top:8px"><button class="ps-btn ps-soft" data-act="essay-retry">↻ Try again</button></div></div>';
     (e.data ? e.data.suggestions : []).forEach((s, i) => {
@@ -673,8 +750,11 @@
     });
     const st = streak();
     const next = practiceNext();
+    const h = health();
+    const hGrad = h >= 55 ? 'linear-gradient(90deg,#A8E6A1,#7BC67B 60%,#3F8F52)' : h >= 30 ? 'linear-gradient(90deg,#FDF0D8,#F2B23E)' : 'linear-gradient(90deg,#F2A0B5,#E4658A)';
     body.innerHTML =
       '<div><p class="ps-label">📊 focused today</p><p class="ps-big" style="margin-top:4px">' + fmtDuration(today.ms) + '</p><p class="ps-text" style="font-size:12.5px;color:#5B534A;margin-top:4px">' + today.problems + ' problem' + (today.problems === 1 ? '' : 's') + ' solved today</p></div>' +
+      '<div class="ps-card ps-green"><p class="ps-label">Panda health</p><div class="ps-row" style="align-items:center;margin-top:6px"><b style="font-size:22px;font-weight:900;color:#25603A;flex:none">❤️ ' + h + '</b><div style="flex:1;height:10px;border-radius:99px;background:rgba(30,27,24,.08);overflow:hidden"><div style="width:' + h + '%;height:100%;border-radius:99px;background:' + hGrad + '"></div></div><span class="ps-label" style="flex:none">' + healthLabel(h) + '</span></div><p class="ps-text" style="font-size:12px;color:#5B534A;margin-top:6px">Daily focus feeds panda. Skipped days bring health down — a session brings it back.</p></div>' +
       '<div class="ps-legend"><svg width="20" height="6" aria-hidden="true"><line x1="0" y1="3" x2="20" y2="3" stroke="#5B534A" stroke-width="1.6" stroke-dasharray="5 4" opacity=".75"/></svg>7-day avg ' + fmtDuration(avg) + '</div>' +
       '<svg viewBox="0 0 320 152" style="width:100%" role="img" aria-label="Focused minutes per day, last 7 days"><defs><linearGradient id="psBarGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#A8E6A1"/><stop offset="100%" stop-color="#7BC67B"/></linearGradient><linearGradient id="psBarToday" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7BC67B"/><stop offset="100%" stop-color="#25603A"/></linearGradient></defs><line x1="8" y1="' + base + '" x2="312" y2="' + base + '" stroke="#D9D3C9" stroke-width="1.5"/><line x1="8" y1="' + avgY + '" x2="312" y2="' + avgY + '" stroke="#5B534A" stroke-width="1.6" stroke-dasharray="6 6" opacity=".75"/>' + bars + '</svg>' +
       '<div class="ps-statgrid"><div class="ps-statcard"><p class="ps-label">Streak</p><b>🔥 ' + st + ' day' + (st === 1 ? '' : 's') + '</b><small>a day counts at 15m+</small></div><div class="ps-statcard ps-green"><p class="ps-label">Bamboo bank</p><b>🎋 ' + totalBamboo() + '</b><small>1 per 25m + 1 per problem</small></div></div>' +
@@ -730,7 +810,6 @@
     state.essay.data = null; state.essay.error = null; state.essay.request = null;
     paintMarks(rects);
     openPanel('essay');
-    runEssay('Make it clearer');
   }
   let skipMouseupUntil = 0;
   // Capture phase: pages that stopPropagation on mouseup/keyup must not swallow highlights.
@@ -871,6 +950,15 @@
     else if (act === 'circle') { menu.hidden = true; startCircling(); }
     else if (act === 'improve') { menu.hidden = true; openPanel('essay'); if (!state.essay.selection) toast('Highlight a sentence on the page — or paste one in the panel.'); }
     else if (act === 'stats') { menu.hidden = true; openPanel('stats'); }
+    else if (act === 'done-session') {
+      menu.hidden = true;
+      if (state.timer.running) setRunning(false);
+      else if (run.ms > 0 || run.problems > 0) endSession(true);
+      else toast('No session yet — start the timer and panda will bank it 🎋');
+    }
+    else if (act === 'site') { menu.hidden = true; send({ type: 'open-site' }); }
+    else if (act === 'hide') { menu.hidden = true; hidden = true; chrome.storage.local.set({ ps_hidden: true }); applyHidden(); toast('Panda hidden — the 🐼 tab at the bottom brings it back.'); }
+    else if (act === 'show') { hidden = false; chrome.storage.local.set({ ps_hidden: false }); applyHidden(); }
     else if (act === 'close') { closePanel(); }
     else if (act === 'timer') { if (suppressTimerClick) { suppressTimerClick = false; return; } setRunning(!state.timer.running); }
     else if (act === 'timer-reset') { endSession(false); state.timer = { elapsed: 0, running: false, milestone: 0 }; bubble.hidden = true; paintTimer(); saveTimer(); paintLife(); }
@@ -903,6 +991,16 @@
       toast('Logged — panda will queue ' + topic + ' for practice.');
     }
     else if (act === 'tutor-retry') { runTutor(state.tutor.question || undefined); }
+    else if (act === 'tutor-done') { closePanel(); }
+    else if (act === 'essay-new') {
+      state.essay = { data: null, request: null, loading: false, error: null, selection: null };
+      paintMarks([]);
+      render();
+    }
+    else if (act === 'essay-done') {
+      state.essay = { data: null, request: null, loading: false, error: null, selection: null };
+      closePanel();
+    }
     else if (act === 'essay-chip') { runEssay(btn.dataset.value); }
     else if (act === 'essay-retry') { runEssay(state.essay.request || 'Make it clearer'); }
     else if (act === 'essay-copy') {
@@ -936,8 +1034,8 @@
     if (form.dataset.form === 'tutor') runTutor(q);
     else if (form.dataset.form === 'essay-manual') {
       state.essay.selection = { text: q.slice(0, 6000), context: q.slice(0, 4000), range: null, sig: 'manual|' + q.length };
-      state.essay.data = null; state.essay.error = null;
-      runEssay('Make it clearer');
+      state.essay.data = null; state.essay.error = null; state.essay.request = null;
+      render();
     }
     else runEssay(q);
   });

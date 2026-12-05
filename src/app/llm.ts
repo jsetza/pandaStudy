@@ -12,7 +12,23 @@ export type Cfg = { demo: boolean; apiKey: string; model: string; baseUrl: strin
 export const DEFAULT_CFG: Cfg = { demo: true, apiKey: '', model: 'gpt-4o-mini', baseUrl: 'https://api.openai.com/v1' }
 const CFG_KEY = 'pandastudy_app_cfg'
 
+const extStorage: any =
+  typeof location !== 'undefined' && location.protocol === 'chrome-extension:' ? (globalThis as any).chrome?.storage?.local : null
+let extCfg: Cfg | null = null
+
+export async function initCfg(): Promise<void> {
+  if (!extStorage) return
+  const s = await extStorage.get({ demo: true, apiKey: '', model: DEFAULT_CFG.model, baseUrl: DEFAULT_CFG.baseUrl })
+  extCfg = {
+    demo: s.demo !== false,
+    apiKey: String(s.apiKey || ''),
+    model: String(s.model || DEFAULT_CFG.model),
+    baseUrl: String(s.baseUrl || DEFAULT_CFG.baseUrl),
+  }
+}
+
 export function loadCfg(): Cfg {
+  if (extStorage) return extCfg || { ...DEFAULT_CFG }
   try {
     const raw = localStorage.getItem(CFG_KEY)
     if (raw) return { ...DEFAULT_CFG, ...JSON.parse(raw) }
@@ -22,6 +38,11 @@ export function loadCfg(): Cfg {
   return { ...DEFAULT_CFG }
 }
 export function saveCfg(cfg: Cfg) {
+  if (extStorage) {
+    extCfg = cfg
+    extStorage.set({ demo: cfg.demo, apiKey: cfg.apiKey, model: cfg.model, baseUrl: cfg.baseUrl })
+    return
+  }
   try {
     localStorage.setItem(CFG_KEY, JSON.stringify(cfg))
   } catch {
