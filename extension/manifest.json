@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "pandaStudy",
+  "version": "0.1.0",
+  "description": "Your panda study buddy on every page: circle a problem or highlight a sentence, and learn it step by step without switching tabs.",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "pandaStudy settings"
+  },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["storage", "activeTab", "tabs"],
+  "host_permissions": ["<all_urls>"],
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["vendor/katex.min.js", "demo.js", "content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    { "resources": ["vendor/*"], "matches": ["<all_urls>"] }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

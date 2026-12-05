@@ -1,0 +1,479 @@
+// pandaStudy content script: the panda, the timer, circling and highlighting —
+// all inside a shadow root so page styles can never touch it (and vice versa).
+(() => {
+  if (window.__pandaStudyLoaded) return;
+  window.__pandaStudyLoaded = true;
+
+  const PANDA_SVG = `
+  <svg viewBox="0 0 120 120" class="ps-panda-svg" aria-hidden="true">
+    <ellipse cx="60" cy="112" rx="34" ry="6" fill="#25603A" opacity=".13"/>
+    <circle cx="27" cy="27" r="16" fill="#221F1D"/><circle cx="93" cy="27" r="16" fill="#221F1D"/>
+    <circle cx="27" cy="27" r="7.5" fill="#5C534C" opacity=".55"/><circle cx="93" cy="27" r="7.5" fill="#5C534C" opacity=".55"/>
+    <ellipse cx="60" cy="66" rx="45" ry="41" fill="#FFFFFF" stroke="#221F1D" stroke-width="3"/>
+    <ellipse cx="41" cy="62" rx="13.5" ry="16" fill="#221F1D" transform="rotate(-19 41 62)"/>
+    <ellipse cx="79" cy="62" rx="13.5" ry="16" fill="#221F1D" transform="rotate(19 79 62)"/>
+    <g class="ps-eyes">
+      <circle cx="42" cy="61" r="5.6" fill="#fff"/><circle cx="78" cy="61" r="5.6" fill="#fff"/>
+      <circle cx="42.8" cy="61.5" r="2.9" fill="#221F1D"/><circle cx="78.8" cy="61.5" r="2.9" fill="#221F1D"/>
+      <circle cx="44.4" cy="59.4" r="1.1" fill="#fff" opacity=".9"/><circle cx="80.4" cy="59.4" r="1.1" fill="#fff" opacity=".9"/>
+    </g>
+    <ellipse cx="26" cy="78" rx="8" ry="5" fill="#F2A0B5" opacity=".55"/><ellipse cx="94" cy="78" rx="8" ry="5" fill="#F2A0B5" opacity=".55"/>
+    <ellipse cx="60" cy="78" rx="6" ry="4.4" fill="#221F1D"/>
+    <path d="M60 82 v3 M60 85 q-5 5 -9 1 M60 85 q5 5 9 1" stroke="#221F1D" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <g transform="rotate(14 100 96)">
+      <rect x="97" y="86" width="4.6" height="26" rx="2.3" fill="#3F8F52"/>
+      <path d="M101 92 q14 -6 18 -16 q-14 1 -18 16z" fill="#7BC67B"/>
+      <path d="M99 100 q-13 -3 -17 -12 q13 0 17 12z" fill="#A8E6A1" opacity=".9"/>
+    </g>
+  </svg>`;
+
+  const host = document.createElement('div');
+  host.id = 'pandastudy-host';
+  host.style.cssText = 'all:initial;position:fixed;inset:0;pointer-events:none;z-index:2147483647;';
+  const root = host.attachShadow({ mode: 'open' });
+  root.innerHTML = `
+  <link rel="stylesheet" href="${chrome.runtime.getURL('vendor/katex.min.css')}">
+  <style>
+    :host { all: initial; }
+    * { box-sizing: border-box; margin: 0; }
+    .ps-layer { position: fixed; inset: 0; pointer-events: none; font-family: Nunito, ui-rounded, system-ui, sans-serif; color: #1E1B18; }
+    .ps-layer button { font: inherit; cursor: pointer; }
+    .ps-corner { position: fixed; left: 14px; top: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: auto; width: 104px; }
+    .ps-panda-btn { position: relative; width: 84px; height: 84px; border: 0; background: transparent; padding: 0; border-radius: 50%; transition: transform .18s ease; }
+    .ps-panda-btn:hover { transform: scale(1.06); }
+    .ps-panda-btn:active { transform: scale(.95); }
+    .ps-panda-svg { width: 84px; height: 84px; overflow: visible; animation: ps-bob 3.6s ease-in-out infinite; }
+    .ps-thinking .ps-panda-svg { animation: ps-wiggle .55s ease-in-out infinite; }
+    .ps-eyes { transform-box: fill-box; transform-origin: center; animation: ps-blink 5.4s ease-in-out infinite; }
+    .ps-pillrow { display: flex; gap: 4px; align-items: center; }
+    .ps-pill { display: flex; align-items: center; gap: 6px; border: 1px solid rgba(34,31,29,.18); background: #fff; border-radius: 999px; padding: 6px 10px; font-size: 13px; font-weight: 800; color: #5B534A; box-shadow: 0 2px 6px rgba(30,27,24,.10); font-variant-numeric: tabular-nums; }
+    .ps-pill.ps-on { border-color: rgba(123,198,123,.7); background: #E7F5E4; color: #25603A; }
+    .ps-mini { width: 26px; height: 26px; border-radius: 50%; border: 1px solid rgba(34,31,29,.16); background: #fff; color: #5B534A; font-size: 12px; box-shadow: 0 2px 6px rgba(30,27,24,.08); }
+    .ps-mini:hover { color: #E4658A; border-color: #E4658A; }
+    .ps-menu, .ps-bubble { position: absolute; left: 0; top: 118px; width: 200px; background: #fff; border: 1px solid rgba(34,31,29,.14); border-radius: 16px; box-shadow: 0 24px 48px -18px rgba(37,96,58,.35); padding: 6px; animation: ps-pop .22s cubic-bezier(.2,.9,.3,1.3) both; }
+    .ps-menu p { font-size: 10px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: rgba(91,83,74,.7); padding: 6px 10px 2px; }
+    .ps-menu button { display: flex; width: 100%; align-items: center; gap: 8px; border: 0; background: transparent; border-radius: 12px; padding: 10px; font-size: 14px; font-weight: 800; color: #1E1B18; text-align: left; }
+    .ps-menu button:hover { background: #E7F5E4; color: #25603A; }
+    .ps-bubble { padding: 12px; border-color: rgba(123,198,123,.5); }
+    .ps-bubble p { font-size: 13.5px; font-weight: 800; line-height: 1.35; }
+    .ps-bubble div { display: flex; gap: 6px; margin-top: 8px; }
+    .ps-bubble button { border-radius: 10px; border: 1px solid rgba(123,198,123,.5); background: #E7F5E4; color: #25603A; font-size: 12px; font-weight: 800; padding: 4px 10px; }
+    .ps-bubble button.ps-ghost { background: #fff; border-color: rgba(34,31,29,.18); color: #5B534A; }
+    .ps-canvas { position: fixed; inset: 0; pointer-events: none; }
+    .ps-circling .ps-canvas { pointer-events: auto; cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cpath d='M4 26l2.2-6.4L20.6 5.2a2.6 2.6 0 013.7 0l.5.5a2.6 2.6 0 010 3.7L10.4 23.8 4 26z' fill='%237BC67B' stroke='%2325603A' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") 3 27, crosshair; }
+    .ps-marks { position: fixed; inset: 0; pointer-events: none; }
+    .ps-marks i { position: fixed; display: block; background: rgba(123,198,123,.30); box-shadow: 0 0 0 2px rgba(123,198,123,.35); border-radius: 4px; }
+    .ps-hint { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); background: #25603A; color: #fff; font-size: 13px; font-weight: 800; padding: 8px 16px; border-radius: 999px; box-shadow: 0 12px 28px -12px rgba(37,96,58,.6); animation: ps-pop .22s both; }
+    .ps-panel { position: fixed; right: 16px; top: 16px; bottom: 16px; width: 380px; max-width: calc(100vw - 32px); display: none; flex-direction: column; background: rgba(255,255,255,.97); border: 1px solid rgba(34,31,29,.12); border-radius: 20px; box-shadow: 0 24px 48px -18px rgba(37,96,58,.35); overflow: hidden; pointer-events: auto; backdrop-filter: blur(8px); }
+    .ps-open .ps-panel { display: flex; animation: ps-slide .28s cubic-bezier(.2,.8,.2,1) both; }
+    .ps-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid rgba(34,31,29,.10); background: linear-gradient(90deg, #E7F5E4, #fff); }
+    .ps-head svg { width: 38px; height: 38px; }
+    .ps-head b { font-size: 16px; font-weight: 800; display: block; }
+    .ps-head span { font-size: 11.5px; font-weight: 700; color: #5B534A; }
+    .ps-head .ps-tag { margin-left: auto; font-size: 10px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; background: #FDF0D8; border: 1px solid rgba(242,178,62,.5); color: #5B534A; border-radius: 999px; padding: 2px 8px; }
+    .ps-close { width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(34,31,29,.16); background: #fff; color: #5B534A; }
+    .ps-close:hover { color: #E4658A; border-color: #E4658A; }
+    .ps-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; scrollbar-width: thin; scrollbar-color: rgba(123,198,123,.8) rgba(30,27,24,.05); }
+    .ps-body::-webkit-scrollbar { width: 9px; }
+    .ps-body::-webkit-scrollbar-track { background: rgba(30,27,24,.05); border-radius: 99px; }
+    .ps-body::-webkit-scrollbar-thumb { background: linear-gradient(180deg,#A8E6A1,#7BC67B 60%,#3F8F52); border-radius: 99px; }
+    .ps-card { border: 1px solid rgba(34,31,29,.10); background: #fff; border-radius: 16px; padding: 12px; box-shadow: 0 2px 6px rgba(30,27,24,.06); animation: ps-rise .3s both; }
+    .ps-card.ps-green { background: rgba(231,245,228,.6); border-color: rgba(123,198,123,.45); }
+    .ps-card.ps-amber { background: rgba(253,240,216,.7); border-color: rgba(242,178,62,.45); }
+    .ps-card.ps-final { border: 2px solid rgba(123,198,123,.65); box-shadow: 0 0 0 4px rgba(123,198,123,.2); }
+    .ps-label { font-size: 10px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: rgba(91,83,74,.7); }
+    .ps-card p.ps-text { font-size: 14px; font-weight: 700; line-height: 1.45; margin-top: 6px; }
+    .ps-math { margin-top: 8px; background: rgba(251,247,239,.9); border-radius: 12px; padding: 8px 10px; overflow-x: auto; font-size: 16px; }
+    .ps-math .katex-display { margin: .2em 0; }
+    .ps-quote { font-size: 13.5px; font-weight: 700; line-height: 1.5; margin-top: 6px; max-height: 120px; overflow-y: auto; background: rgba(168,230,161,.35); border-radius: 6px; padding: 4px 6px; }
+    .ps-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ps-chip { border: 1px solid rgba(123,198,123,.5); background: #fff; color: #25603A; border-radius: 999px; padding: 7px 12px; font-size: 12.5px; font-weight: 800; box-shadow: 0 2px 6px rgba(30,27,24,.07); transition: transform .15s, background .15s; }
+    .ps-chip:hover { transform: translateY(-1px); background: #E7F5E4; }
+    .ps-chip.ps-active { background: #7BC67B; border-color: #7BC67B; color: #fff; }
+    .ps-row { display: flex; gap: 6px; }
+    .ps-input { flex: 1; border: 1px solid rgba(34,31,29,.18); background: rgba(251,247,239,.7); border-radius: 12px; padding: 9px 12px; font-size: 13.5px; font-weight: 600; color: #1E1B18; outline: none; }
+    .ps-input:focus { border-color: #7BC67B; background: #fff; box-shadow: 0 0 0 3px rgba(123,198,123,.25); }
+    .ps-btn { border: 0; border-radius: 12px; padding: 10px 14px; font-size: 13.5px; font-weight: 800; color: #fff; background: linear-gradient(135deg,#8ED487,#5FB368 52%,#3F8F52); box-shadow: 0 0 0 4px rgba(123,198,123,.22); }
+    .ps-btn:hover { filter: brightness(1.05); }
+    .ps-btn:disabled { opacity: .45; cursor: default; }
+    .ps-btn.ps-ghost { background: #fff; color: #1E1B18; border: 1px solid rgba(34,31,29,.18); box-shadow: 0 2px 6px rgba(30,27,24,.07); }
+    .ps-btn.ps-soft { background: #E7F5E4; color: #25603A; border: 1px solid rgba(123,198,123,.45); box-shadow: none; }
+    .ps-stepnum { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #7BC67B; color: #fff; font-size: 11px; font-weight: 900; margin-right: 6px; }
+    .ps-loading { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; color: #25603A; }
+    .ps-loading i { width: 7px; height: 7px; border-radius: 50%; background: #7BC67B; animation: ps-bounce 1s infinite; }
+    .ps-loading i:nth-child(2) { animation-delay: .15s; background: #3F8F52; }
+    .ps-loading i:nth-child(3) { animation-delay: .3s; background: #25603A; }
+    .ps-skel { height: 44px; border-radius: 12px; background: linear-gradient(90deg,#F1ECE2 8%,#E6F3E4 22%,#F1ECE2 36%); background-size: 220% 100%; animation: ps-shimmer 1.5s linear infinite; }
+    .ps-error { border-color: rgba(228,101,138,.4); background: rgba(252,231,238,.6); }
+    .ps-toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: #fff; border: 1px solid rgba(123,198,123,.45); border-radius: 16px; padding: 10px 16px; font-size: 13px; font-weight: 800; box-shadow: 0 24px 48px -18px rgba(37,96,58,.4); animation: ps-pop .22s both; pointer-events: auto; max-width: min(520px, calc(100vw - 32px)); }
+    .ps-empty { border: 1px dashed rgba(123,198,123,.5); background: rgba(231,245,228,.45); border-radius: 16px; padding: 14px; font-size: 13px; font-weight: 700; line-height: 1.5; color: #25603A; }
+    @keyframes ps-bob { 0%,100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-5px) rotate(1.5deg); } }
+    @keyframes ps-wiggle { 0%,100% { transform: rotate(-7deg); } 25% { transform: rotate(6deg) translateY(-3px); } 50% { transform: rotate(-5deg); } 75% { transform: rotate(7deg) translateY(-2px); } }
+    @keyframes ps-blink { 0%,92%,100% { transform: scaleY(1); } 95% { transform: scaleY(.08); } 97.5% { transform: scaleY(1); } }
+    @keyframes ps-pop { from { transform: scale(.86) translateY(6px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+    @keyframes ps-slide { from { transform: translateX(24px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes ps-rise { from { transform: translateY(8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes ps-bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    @keyframes ps-shimmer { from { background-position: -220% 0; } to { background-position: 220% 0; } }
+    @media (max-width: 640px) { .ps-panel { right: 8px; left: 8px; top: auto; bottom: 8px; width: auto; max-height: 72vh; } .ps-corner { left: 8px; top: 8px; width: 88px; } .ps-panda-btn, .ps-panda-svg { width: 64px; height: 64px; } .ps-menu, .ps-bubble { top: 96px; } }
+    @media (prefers-reduced-motion: reduce) { * { animation-duration: .001ms !important; animation-iteration-count: 1 !important; } }
+  </style>
+  <div class="ps-layer">
+    <canvas class="ps-canvas"></canvas>
+    <div class="ps-marks"></div>
+    <div class="ps-corner">
+      <button class="ps-panda-btn" data-act="menu" aria-label="pandaStudy menu">${PANDA_SVG}</button>
+      <div class="ps-pillrow">
+        <button class="ps-pill" data-act="timer" aria-label="Start or pause study timer"><span class="ps-pill-icon">▶</span><span class="ps-pill-time">00:00</span></button>
+        <button class="ps-mini" data-act="timer-reset" aria-label="Reset study timer">↺</button>
+      </div>
+      <div class="ps-menu" hidden>
+        <p>Panda, help me…</p>
+        <button data-act="circle">✏️ Circle a problem</button>
+        <button data-act="improve">📝 Improve my writing</button>
+      </div>
+      <div class="ps-bubble" hidden>
+        <p>25 min done! Stretch break? 🎋</p>
+        <div><button data-act="stretch">Stretch</button><button class="ps-ghost" data-act="keep-going">Keep going</button></div>
+      </div>
+    </div>
+    <div class="ps-hint" hidden>Drag a circle around the problem — release to send it to Panda</div>
+    <aside class="ps-panel">
+      <div class="ps-head">
+        ${PANDA_SVG}
+        <div><b class="ps-title">Panda tutor</b><span class="ps-sub">One step at a time</span></div>
+        <span class="ps-tag" hidden>demo</span>
+        <button class="ps-close" data-act="close" aria-label="Close panel">✕</button>
+      </div>
+      <div class="ps-body"></div>
+    </aside>
+    <div class="ps-toast" hidden></div>
+  </div>`;
+  document.documentElement.appendChild(host);
+
+  const $ = (sel) => root.querySelector(sel);
+  const layer = $('.ps-layer');
+  const body = $('.ps-body');
+  const canvas = $('.ps-canvas');
+  const marks = $('.ps-marks');
+  const menu = $('.ps-menu');
+  const bubble = $('.ps-bubble');
+  const hint = $('.ps-hint');
+  const toastEl = $('.ps-toast');
+
+  const state = {
+    mode: null,
+    circling: false,
+    thinking: false,
+    demo: true,
+    timer: { elapsed: 0, running: false, milestone: 0 },
+    tutor: { data: null, revealed: 0, question: null, loading: false, error: null, crop: null },
+    essay: { data: null, request: null, loading: false, error: null, selection: null }
+  };
+
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tex = (src, display) => {
+    if (!src) return '';
+    try { return window.katex.renderToString(src, { throwOnError: false, displayMode: !!display, output: 'html', strict: false }); }
+    catch { return esc(src); }
+  };
+  const fmt = (ms) => {
+    const t = Math.floor(ms / 1000);
+    const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60;
+    const mm = String(m).padStart(2, '0'), ss = String(s).padStart(2, '0');
+    return h ? h + ':' + mm + ':' + ss : mm + ':' + ss;
+  };
+
+  let toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, 3600);
+  }
+
+  function send(msg) {
+    return new Promise((resolve) => chrome.runtime.sendMessage(msg, (res) => resolve(res || { ok: false, error: 'No response from the pandaStudy background worker.' })));
+  }
+
+  /* ---------- timer ---------- */
+  chrome.storage.local.get({ ps_timer: state.timer, demo: true }).then((stored) => {
+    state.timer = { ...state.timer, ...stored.ps_timer };
+    state.demo = stored.demo !== false;
+    paintTimer();
+  });
+  function saveTimer() { chrome.storage.local.set({ ps_timer: state.timer }); }
+  function paintTimer() {
+    $('.ps-pill-time').textContent = fmt(state.timer.elapsed);
+    $('.ps-pill-icon').textContent = state.timer.running ? '❚❚' : '▶';
+    $('.ps-pill').classList.toggle('ps-on', state.timer.running);
+  }
+  setInterval(() => {
+    if (!state.timer.running) return;
+    state.timer.elapsed += 1000;
+    const reached = Math.floor(state.timer.elapsed / (25 * 60 * 1000));
+    if (reached > state.timer.milestone) { state.timer.milestone = reached; bubble.hidden = false; }
+    paintTimer();
+    if (Math.floor(state.timer.elapsed / 1000) % 5 === 0) saveTimer();
+  }, 1000);
+  window.addEventListener('beforeunload', saveTimer);
+
+  /* ---------- panel rendering ---------- */
+  function openPanel(mode) {
+    state.mode = mode;
+    layer.classList.add('ps-open');
+    $('.ps-title').textContent = mode === 'essay' ? 'Writing coach' : 'Panda tutor';
+    $('.ps-sub').textContent = mode === 'essay' ? 'Your ideas, sharpened' : 'One step at a time';
+    render();
+  }
+  function closePanel() { layer.classList.remove('ps-open'); state.mode = null; }
+  function setThinking(on) {
+    state.thinking = on;
+    $('.ps-panda-btn').classList.toggle('ps-thinking', on);
+  }
+
+  function render() {
+    $('.ps-tag').hidden = !state.demo;
+    if (state.mode === 'tutor') renderTutor();
+    else if (state.mode === 'essay') renderEssay();
+  }
+
+  function renderTutor() {
+    const t = state.tutor;
+    if (!t.crop) {
+      body.innerHTML = '<div class="ps-empty">Click the panda → ✏️ Circle a problem, then drag a circle around anything on this page. Panda crops just that region and teaches it back to you.</div>';
+      return;
+    }
+    let html = '<div class="ps-card"><img src="' + t.crop + '" alt="Circled region" style="max-height:120px;width:100%;object-fit:contain;background:#fff;border-radius:10px"><p class="ps-label" style="margin-top:8px">your circle · sent to panda</p></div>';
+    if (t.loading && !t.data) html += '<div class="ps-loading"><i></i><i></i><i></i> Panda is reading your circle…</div><div class="ps-skel"></div><div class="ps-skel" style="width:80%"></div>';
+    if (t.error && !t.data) html += '<div class="ps-card ps-error"><p class="ps-text">Oops — panda dropped that one. ' + esc(t.error) + '</p><div class="ps-row" style="margin-top:8px"><button class="ps-btn ps-soft" data-act="tutor-retry">↻ Try again</button></div></div>';
+    if (t.data) {
+      html += '<div class="ps-card ps-green"><p class="ps-label">Is this your problem?</p><div class="ps-math">' + tex(t.data.restated_latex, true) + '</div></div>';
+      if (!t.question) {
+        html += '<div class="ps-card"><p class="ps-text" style="margin-top:0">What are you stuck on?</p><div class="ps-chips" style="margin-top:8px">' +
+          ['Where do I start?', 'Explain the method', 'Show me step by step'].map((c) => '<button class="ps-chip" data-act="tutor-chip" data-value="' + esc(c) + '">' + esc(c) + '</button>').join('') +
+          '</div><form class="ps-row" data-form="tutor" style="margin-top:8px"><input class="ps-input" name="q" placeholder="Or type your own question…" aria-label="Your question"><button class="ps-btn" type="submit">→</button></form></div>';
+      } else {
+        html += '<div class="ps-card" style="padding:8px 12px"><p class="ps-text" style="margin:0;font-size:12.5px">🎯 Starting from: ' + esc(t.question) + ' <button class="ps-chip" style="padding:2px 8px;font-size:11px" data-act="tutor-change">change</button></p></div>';
+        const steps = t.data.steps || [];
+        steps.slice(0, t.revealed).forEach((s, i) => {
+          html += '<div class="ps-card"><p class="ps-label"><span class="ps-stepnum">' + (i + 1) + '</span>step ' + (i + 1) + ' of ' + steps.length + '</p><p class="ps-text">' + esc(s.text) + '</p>' + (s.latex ? '<div class="ps-math">' + tex(s.latex, true) + '</div>' : '') + '</div>';
+        });
+        if (t.loading) html += '<div class="ps-loading"><i></i><i></i><i></i> Panda is rethinking the steps…</div>';
+        if (!t.loading && t.revealed < steps.length) html += '<button class="ps-btn" data-act="tutor-next">Next step →</button>';
+        if (!t.loading && t.revealed >= steps.length && steps.length) {
+          html += '<div class="ps-card ps-final"><p class="ps-label">Final answer</p><div class="ps-math" style="background:transparent;font-size:18px;color:#25603A">' + tex(t.data.final_answer_latex || t.data.restated_latex, true) + '</div></div>';
+          if (t.data.key_idea) html += '<div class="ps-card ps-amber"><p class="ps-label">💡 Key idea</p><p class="ps-text">' + esc(t.data.key_idea) + '</p></div>';
+          html += '<div class="ps-row"><button class="ps-btn ps-ghost" data-act="tutor-change" style="flex:1">Ask another way</button><button class="ps-btn ps-soft" data-act="tutor-retry" style="flex:1">↻ Re-teach</button></div>';
+        }
+      }
+    }
+    body.innerHTML = html;
+  }
+
+  function renderEssay() {
+    const e = state.essay;
+    if (!e.selection) {
+      body.innerHTML = '<div class="ps-empty">Highlight a sentence or paragraph anywhere on this page. Panda suggests 2–3 stronger versions and explains the writing move behind each — your ideas stay yours.</div>';
+      return;
+    }
+    let html = '<div class="ps-card"><p class="ps-label">your highlight</p><p class="ps-quote">' + esc(e.selection.text) + '</p></div>';
+    html += '<div class="ps-card"><p class="ps-text" style="margin-top:0">What do you want help with?</p><div class="ps-chips" style="margin-top:8px">' +
+      ['Strengthen the analysis', 'Make it clearer', 'Better topic sentence', 'Fix flow/grammar'].map((c) => '<button class="ps-chip' + (e.request === c ? ' ps-active' : '') + '" data-act="essay-chip" data-value="' + esc(c) + '">' + esc(c) + '</button>').join('') +
+      '</div><form class="ps-row" data-form="essay" style="margin-top:8px"><input class="ps-input" name="q" placeholder="Or type your own request…" aria-label="Your request"><button class="ps-btn" type="submit">→</button></form></div>';
+    if (e.loading) html += '<div class="ps-loading"><i></i><i></i><i></i> Panda is coaching your sentence…</div><div class="ps-skel"></div>';
+    if (e.error) html += '<div class="ps-card ps-error"><p class="ps-text">Oops — panda dropped that one. ' + esc(e.error) + '</p><div class="ps-row" style="margin-top:8px"><button class="ps-btn ps-soft" data-act="essay-retry">↻ Try again</button></div></div>';
+    (e.data ? e.data.suggestions : []).forEach((s, i) => {
+      html += '<div class="ps-card"><p class="ps-label"><span class="ps-stepnum" style="background:#5FA8D3">' + (i + 1) + '</span>suggestion</p><p class="ps-quote" style="background:rgba(251,247,239,.9)">' + esc(s.rewrite) + '</p><p class="ps-text" style="font-size:12.5px;color:#5B534A">💡 ' + esc(s.why) + '</p><div class="ps-row" style="margin-top:8px"><button class="ps-btn ps-ghost" style="flex:1" data-act="essay-copy" data-index="' + i + '">⧉ Copy</button><button class="ps-btn" style="flex:1" data-act="essay-replace" data-index="' + i + '">Replace in page</button></div></div>';
+    });
+    body.innerHTML = html;
+  }
+
+  /* ---------- tutor flow ---------- */
+  async function runTutor(question) {
+    const t = state.tutor;
+    t.loading = true; t.error = null;
+    if (question) t.question = question;
+    setThinking(true); render();
+    const res = await send({ type: 'tutor', image: t.crop, question: question || undefined });
+    setThinking(false); t.loading = false;
+    if (res.ok) { t.data = res.data; state.demo = !!res.demo; t.revealed = question ? 1 : 0; }
+    else { t.error = res.error; }
+    render();
+  }
+
+  /* ---------- essay flow ---------- */
+  async function runEssay(request) {
+    const e = state.essay;
+    if (!e.selection) return;
+    e.loading = true; e.error = null; e.request = request;
+    setThinking(true); render();
+    const res = await send({ type: 'essay', selection: e.selection.text, context: e.selection.context, request });
+    setThinking(false); e.loading = false;
+    if (res.ok) { e.data = res.data; state.demo = !!res.demo; }
+    else e.error = res.error;
+    render();
+  }
+
+  function paintMarks(rects) {
+    marks.innerHTML = rects.map((r) => '<i style="left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px"></i>').join('');
+  }
+
+  function captureSelection() {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+    const text = sel.toString().trim();
+    if (text.length < 4) return;
+    const range = sel.getRangeAt(0);
+    const rects = Array.from(range.getClientRects()).filter((r) => r.width > 2 && r.height > 2);
+    let context = text;
+    let node = range.commonAncestorContainer;
+    if (node.nodeType === 3) node = node.parentElement;
+    const block = node && node.closest ? node.closest('p,div,li,td,section,article') : null;
+    if (block && block.textContent) context = block.textContent.trim().slice(0, 4000);
+    state.essay.selection = { text: text.slice(0, 6000), context, range: range.cloneRange() };
+    state.essay.data = null; state.essay.error = null; state.essay.request = null;
+    paintMarks(rects);
+    openPanel('essay');
+  }
+  document.addEventListener('mouseup', () => setTimeout(captureSelection, 10));
+  document.addEventListener('keyup', (e) => { if (e.shiftKey || e.key === 'Shift') setTimeout(captureSelection, 10); });
+
+  /* ---------- circling ---------- */
+  const ctx = canvas.getContext('2d');
+  let points = [];
+  let drawing = false;
+  function sizeCanvas() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(window.innerWidth * dpr);
+    canvas.height = Math.round(window.innerHeight * dpr);
+    canvas.style.width = window.innerWidth + 'px';
+    canvas.style.height = window.innerHeight + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    redraw();
+  }
+  function redraw() {
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    if (points.length < 2) return;
+    ctx.save();
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.shadowColor = 'rgba(123,198,123,.95)'; ctx.shadowBlur = 14;
+    ctx.strokeStyle = '#7BC67B'; ctx.lineWidth = 4.5;
+    ctx.beginPath(); ctx.moveTo(points[0].x, points[0].y);
+    points.slice(1).forEach((p) => ctx.lineTo(p.x, p.y));
+    ctx.stroke();
+    ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.restore();
+  }
+  window.addEventListener('resize', sizeCanvas);
+  sizeCanvas();
+
+  function startCircling() {
+    state.circling = true;
+    points = [];
+    layer.classList.add('ps-circling');
+    hint.hidden = false;
+    redraw();
+  }
+  function stopCircling() {
+    state.circling = false;
+    layer.classList.remove('ps-circling');
+    hint.hidden = true;
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!state.circling) return;
+    drawing = true;
+    points = [{ x: e.clientX, y: e.clientY }];
+    redraw();
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!drawing) return;
+    points.push({ x: e.clientX, y: e.clientY });
+    redraw();
+  });
+  canvas.addEventListener('pointerup', async () => {
+    if (!drawing) return;
+    drawing = false;
+    stopCircling();
+    if (points.length < 8) { toast('Draw a bigger circle around the problem.'); redraw(); return; }
+    const xs = points.map((p) => p.x), ys = points.map((p) => p.y);
+    const pad = 12;
+    const x = Math.max(0, Math.min(...xs) - pad), y = Math.max(0, Math.min(...ys) - pad);
+    const w = Math.min(window.innerWidth - x, Math.max(...xs) - Math.min(...xs) + pad * 2);
+    const h = Math.min(window.innerHeight - y, Math.max(...ys) - Math.min(...ys) + pad * 2);
+    if (w < 20 || h < 20) { toast('That circle was too small — try again.'); redraw(); return; }
+    setThinking(true);
+    const shot = await send({ type: 'capture' });
+    if (!shot.ok) { setThinking(false); toast('Panda could not capture this tab: ' + shot.error); return; }
+    const img = new Image();
+    img.onload = () => {
+      const scale = img.naturalWidth / window.innerWidth;
+      const out = document.createElement('canvas');
+      const os = Math.min(1, 1400 / Math.max(w * scale, h * scale));
+      out.width = Math.round(w * scale * os); out.height = Math.round(h * scale * os);
+      const c2 = out.getContext('2d');
+      c2.fillStyle = '#fff'; c2.fillRect(0, 0, out.width, out.height);
+      c2.drawImage(img, x * scale, y * scale, w * scale, h * scale, 0, 0, out.width, out.height);
+      state.tutor = { data: null, revealed: 0, question: null, loading: false, error: null, crop: out.toDataURL('image/jpeg', 0.92) };
+      openPanel('tutor');
+      runTutor();
+    };
+    img.onerror = () => { setThinking(false); toast('Panda could not read the screenshot.'); };
+    img.src = shot.dataUrl;
+  });
+
+  /* ---------- events ---------- */
+  root.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-act]');
+    if (!btn) return;
+    const act = btn.dataset.act;
+    if (act === 'menu') { menu.hidden = !menu.hidden; bubble.hidden = true; }
+    else if (act === 'circle') { menu.hidden = true; startCircling(); }
+    else if (act === 'improve') { menu.hidden = true; openPanel('essay'); if (!state.essay.selection) toast('Highlight a sentence on the page to get coaching.'); }
+    else if (act === 'close') { closePanel(); }
+    else if (act === 'timer') { state.timer.running = !state.timer.running; paintTimer(); saveTimer(); }
+    else if (act === 'timer-reset') { state.timer = { elapsed: 0, running: false, milestone: 0 }; bubble.hidden = true; paintTimer(); saveTimer(); }
+    else if (act === 'stretch') { state.timer.running = false; bubble.hidden = true; paintTimer(); saveTimer(); toast('Break time. Roll your shoulders, look 20 feet away for 20 seconds. 🎋'); }
+    else if (act === 'keep-going') { bubble.hidden = true; }
+    else if (act === 'tutor-chip') { state.tutor.question = btn.dataset.value; state.tutor.revealed = 1; render(); }
+    else if (act === 'tutor-change') { state.tutor.question = null; state.tutor.revealed = 0; render(); }
+    else if (act === 'tutor-next') { state.tutor.revealed += 1; render(); }
+    else if (act === 'tutor-retry') { runTutor(state.tutor.question || undefined); }
+    else if (act === 'essay-chip') { runEssay(btn.dataset.value); }
+    else if (act === 'essay-retry') { runEssay(state.essay.request || 'Make it clearer'); }
+    else if (act === 'essay-copy') {
+      const s = state.essay.data.suggestions[Number(btn.dataset.index)];
+      try { await navigator.clipboard.writeText(s.rewrite); toast('Copied to clipboard.'); }
+      catch { toast('Copy blocked by the page — select the text manually.'); }
+    }
+    else if (act === 'essay-replace') {
+      const s = state.essay.data.suggestions[Number(btn.dataset.index)];
+      const sel = window.getSelection();
+      let ok = false;
+      try {
+        sel.removeAllRanges();
+        sel.addRange(state.essay.selection.range);
+        ok = document.execCommand('insertText', false, s.rewrite);
+      } catch { ok = false; }
+      if (ok) { paintMarks([]); state.essay.selection = null; state.essay.data = null; render(); toast('Replaced in the page.'); }
+      else {
+        try { await navigator.clipboard.writeText(s.rewrite); toast('This page blocks direct edits — copied instead, paste to replace.'); }
+        catch { toast('This page blocks direct edits — copy the suggestion manually.'); }
+      }
+    }
+  });
+  root.addEventListener('submit', (e) => {
+    const form = e.target.closest('form[data-form]');
+    if (!form) return;
+    e.preventDefault();
+    const q = form.q.value.trim();
+    if (!q) return;
+    form.q.value = '';
+    if (form.dataset.form === 'tutor') runTutor(q);
+    else runEssay(q);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { menu.hidden = true; stopCircling(); closePanel(); }
+  });
+  document.addEventListener('scroll', () => { if (state.essay.selection) paintMarks([]); }, true);
+})();

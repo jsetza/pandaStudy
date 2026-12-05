@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>pandaStudy</title>
+<link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+<header>
+  <svg viewBox="0 0 120 120" width="44" height="44" aria-hidden="true">
+    <circle cx="27" cy="27" r="16" fill="#221F1D"/><circle cx="93" cy="27" r="16" fill="#221F1D"/>
+    <ellipse cx="60" cy="66" rx="45" ry="41" fill="#FFF" stroke="#221F1D" stroke-width="3"/>
+    <ellipse cx="41" cy="62" rx="13.5" ry="16" fill="#221F1D" transform="rotate(-19 41 62)"/>
+    <ellipse cx="79" cy="62" rx="13.5" ry="16" fill="#221F1D" transform="rotate(19 79 62)"/>
+    <circle cx="42" cy="61" r="5.6" fill="#fff"/><circle cx="78" cy="61" r="5.6" fill="#fff"/>
+    <circle cx="42.8" cy="61.5" r="2.9" fill="#221F1D"/><circle cx="78.8" cy="61.5" r="2.9" fill="#221F1D"/>
+    <ellipse cx="60" cy="78" rx="6" ry="4.4" fill="#221F1D"/>
+    <path d="M60 82v3M60 85q-5 5-9 1M60 85q5 5 9 1" stroke="#221F1D" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+  </svg>
+  <div><b>pandaStudy</b><span id="status">Demo mode · works everywhere</span></div>
+</header>
+
+<section class="card">
+  <label class="toggle">
+    <input type="checkbox" id="demo" checked />
+    <span class="track"><span class="knob"></span></span>
+    <span class="lbl"><b>Demo mode</b><small>Canned tutor + coach responses. No key, no network — perfect for the hackathon demo.</small></span>
+  </label>
+</section>
+
+<section class="card" id="live">
+  <p class="cap">Live mode (optional)</p>
+  <label>API key<input type="password" id="apiKey" placeholder="sk-…" autocomplete="off" /></label>
+  <div class="row">
+    <label>Model<input type="text" id="model" placeholder="gpt-4o-mini" /></label>
+  </div>
+  <label>Base URL<input type="text" id="baseUrl" placeholder="https://api.openai.com/v1" /></label>
+  <button id="save">Save settings</button>
+  <p class="note" id="saved" hidden>Saved ✓ — the key stays in this browser and is only used by the extension's background worker.</p>
+</section>
+
+<footer>Open any page → click the panda 🐼</footer>
+<script src="popup.js"></script>
+</body>
+</html>
