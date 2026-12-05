@@ -12,8 +12,8 @@ async function settings() {
 const TUTOR_SYSTEM = `You are Panda, a warm and patient study buddy for students. You TEACH — you never just hand over an answer.
 Look at the cropped screenshot and identify the single problem the student circled.
 Reply with ONLY strict JSON (no markdown fences) in exactly this shape:
-{"restated_latex":"...","steps":[{"text":"...","latex":"..."}],"final_answer_latex":"...","key_idea":"..."}
-Rules: restated_latex is the problem as LaTeX without $ signs. steps: 3-6 items, each "text" ONE friendly sentence (max 30 words) saying what to do and why, each "latex" the math for that step (empty string if none). final_answer_latex wrapped in \\boxed{...}. key_idea: one sentence naming the transferable idea. If a student question is given, aim the steps at it. If the crop is unreadable, still return valid JSON asking for a tighter circle.`;
+{"restated_latex":"...","topic":"...","steps":[{"text":"...","latex":"..."}],"final_answer_latex":"...","key_idea":"..."}
+Rules: restated_latex is the problem as LaTeX without $ signs. topic is a 2-4 word label for the skill being practiced (e.g. "integration by parts", "related rates"). steps: 3-6 items, each "text" ONE friendly sentence (max 30 words) saying what to do and why, each "latex" the math for that step (empty string if none). final_answer_latex wrapped in \\boxed{...}. key_idea: one sentence naming the transferable idea. If a student question is given, aim the steps at it. If the crop is unreadable, still return valid JSON asking for a tighter circle.`;
 
 const ESSAY_SYSTEM = `You are Panda, a writing coach for students. You improve the student's OWN ideas and voice — never write the essay for them.
 Reply with ONLY strict JSON (no markdown fences) in exactly this shape:
@@ -73,6 +73,7 @@ function parseTutor(raw) {
   if (!obj.restated_latex || !steps.length) throw new Error('tutor JSON missing fields');
   return {
     restated_latex: String(obj.restated_latex),
+    topic: String(obj.topic || 'this problem'),
     steps,
     final_answer_latex: String(obj.final_answer_latex || ''),
     key_idea: String(obj.key_idea || '')
@@ -101,7 +102,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       const cfg = await settings();
       if (cfg.demo) {
         await new Promise((r) => setTimeout(r, 700));
-        sendResponse({ ok: true, demo: true, data: msg.type === 'tutor' ? PS_DEMO_TUTOR : psDemoEssay(msg.selection) });
+        sendResponse({ ok: true, demo: true, data: msg.type === 'tutor' ? psDemoTutor(msg.topic) : psDemoEssay(msg.selection) });
         return;
       }
       if (!cfg.apiKey) {
@@ -115,7 +116,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
               {
                 role: 'user',
                 content: [
-                  { type: 'text', text: msg.question ? 'Here is the problem I circled. I am stuck on: "' + msg.question + '". Teach me one step at a time.' : 'Here is the problem I circled. Restate it, then teach me one step at a time.' },
+                  { type: 'text', text: (msg.question ? 'Here is the problem I circled. I am stuck on: "' + msg.question + '". Teach me one step at a time.' : 'Here is the problem I circled. Restate it, then teach me one step at a time.') + (msg.topic ? ' I am practicing the skill: ' + msg.topic + '.' : '') },
                   { type: 'image_url', image_url: { url: msg.image, detail: 'high' } }
                 ]
               }

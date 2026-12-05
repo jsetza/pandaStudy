@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "pandaStudy",
-  "version": "0.1.0",
-  "description": "Your panda study buddy on every page: circle a problem or highlight a sentence, and learn it step by step without switching tabs.",
+  "version": "0.2.0",
+  "description": "Your panda study buddy on every page: circle a problem or highlight a sentence, learn step by step, and grow a streak, bamboo and a very opinionated panda.",
   "action": {
     "default_popup": "popup.html",
     "default_title": "pandaStudy settings"
