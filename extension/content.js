@@ -40,6 +40,7 @@
   <style>
     :host { all: initial; }
     * { box-sizing: border-box; margin: 0; }
+    [hidden] { display: none !important; }
     .ps-layer { position: fixed; inset: 0; pointer-events: none; font-family: Nunito, ui-rounded, system-ui, sans-serif; color: #1E1B18; }
     .ps-layer button { font: inherit; cursor: pointer; }
     .ps-corner { position: fixed; left: 14px; top: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: auto; width: 104px; }
@@ -104,6 +105,7 @@
     .ps-row { display: flex; gap: 6px; }
     .ps-input { flex: 1; border: 1px solid rgba(34,31,29,.18); background: rgba(251,247,239,.7); border-radius: 12px; padding: 9px 12px; font-size: 13.5px; font-weight: 600; color: #1E1B18; outline: none; }
     .ps-input:focus { border-color: #7BC67B; background: #fff; box-shadow: 0 0 0 3px rgba(123,198,123,.25); }
+    .ps-area { width: 100%; min-height: 92px; resize: vertical; line-height: 1.5; margin-top: 6px; font-family: inherit; }
     .ps-btn { border: 0; border-radius: 12px; padding: 10px 14px; font-size: 13.5px; font-weight: 800; color: #fff; background: linear-gradient(135deg,#8ED487,#5FB368 52%,#3F8F52); box-shadow: 0 0 0 4px rgba(123,198,123,.22); }
     .ps-btn:hover { filter: brightness(1.05); }
     .ps-btn:disabled { opacity: .45; cursor: default; }
@@ -169,7 +171,7 @@
     @keyframes ps-rise { from { transform: translateY(8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
     @keyframes ps-bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
     @keyframes ps-shimmer { from { background-position: -220% 0; } to { background-position: 220% 0; } }
-    @media (max-width: 640px) { .ps-panel { right: 8px; left: 8px; top: auto; bottom: 8px; width: auto; max-height: 72vh; } .ps-corner { left: 8px; top: 8px; width: 88px; } .ps-panda-btn, .ps-panda-svg { width: 64px; height: 64px; } .ps-recap { bottom: 12px; } .ps-demo { right: 8px; bottom: 8px; width: 210px; } }
+    @media (max-width: 640px) { .ps-panel { right: 8px; left: 8px; top: auto; bottom: 8px; width: auto; max-height: 72vh; } .ps-corner { left: 8px; top: 8px; width: 88px; } .ps-panda-btn, .ps-panda-svg { width: 64px; height: 64px; } .ps-recap { bottom: auto; top: 64px; } .ps-demo { right: 8px; bottom: 8px; width: 210px; } .ps-toast { bottom: auto; top: 12px; } }
     @media (prefers-reduced-motion: reduce) { * { animation-duration: .001ms !important; animation-iteration-count: 1 !important; } }
   </style>
   <div class="ps-layer">
@@ -535,10 +537,22 @@
   }
 
   function render() {
+    // Keep whatever the student is typing alive across re-renders (loading -> data).
+    const active = root.activeElement;
+    const keep = active && active.name === 'q' ? { form: active.closest('form') && active.closest('form').dataset.form, value: active.value, caret: active.selectionStart } : null;
     $('.ps-tag').hidden = !state.demo;
     if (state.mode === 'tutor') renderTutor();
     else if (state.mode === 'essay') renderEssay();
     else if (state.mode === 'stats') renderStats();
+    if (keep && keep.form) {
+      const f = body.querySelector('form[data-form="' + keep.form + '"]');
+      const inp = f && f.q;
+      if (inp) {
+        inp.value = keep.value;
+        inp.focus();
+        try { inp.setSelectionRange(keep.caret, keep.caret); } catch { /* textarea vs input */ }
+      }
+    }
   }
 
   function renderTutor() {
@@ -580,7 +594,8 @@
   function renderEssay() {
     const e = state.essay;
     if (!e.selection) {
-      body.innerHTML = '<div class="ps-empty">Highlight a sentence or paragraph anywhere on this page. Panda suggests 2–3 stronger versions and explains the writing move behind each — your ideas stay yours.</div>';
+      body.innerHTML = '<div class="ps-empty">Highlight a sentence or paragraph anywhere on this page and it lands here automatically. Or paste it below — panda suggests 2–3 stronger versions and explains the writing move behind each. Your ideas stay yours.</div>' +
+        '<form class="ps-card" data-form="essay-manual"><p class="ps-label">your sentence</p><textarea class="ps-input ps-area" name="q" rows="4" placeholder="Paste or type the sentence you want coached…" aria-label="Sentence to coach"></textarea><div class="ps-row" style="margin-top:8px"><button class="ps-btn" type="submit">Coach it 🐼</button></div></form>';
       return;
     }
     let html = '<div class="ps-card"><p class="ps-label">your highlight</p><p class="ps-quote">' + esc(e.selection.text) + '</p></div>';
@@ -590,7 +605,7 @@
     if (e.loading) html += '<div class="ps-loading"><i></i><i></i><i></i> Panda is coaching your sentence…</div><div class="ps-skel"></div>';
     if (e.error) html += '<div class="ps-card ps-error"><p class="ps-text">Oops — panda dropped that one. ' + esc(e.error) + '</p><div class="ps-row" style="margin-top:8px"><button class="ps-btn ps-soft" data-act="essay-retry">↻ Try again</button></div></div>';
     (e.data ? e.data.suggestions : []).forEach((s, i) => {
-      html += '<div class="ps-card"><p class="ps-label"><span class="ps-stepnum" style="background:#5FA8D3">' + (i + 1) + '</span>suggestion</p><p class="ps-quote" style="background:rgba(251,247,239,.9)">' + esc(s.rewrite) + '</p><p class="ps-text" style="font-size:12.5px;color:#5B534A">💡 ' + esc(s.why) + '</p><div class="ps-row" style="margin-top:8px"><button class="ps-btn ps-ghost" style="flex:1" data-act="essay-copy" data-index="' + i + '">⧉ Copy</button><button class="ps-btn" style="flex:1" data-act="essay-replace" data-index="' + i + '">Replace in page</button></div></div>';
+      html += '<div class="ps-card"><p class="ps-label"><span class="ps-stepnum" style="background:#5FA8D3">' + (i + 1) + '</span>suggestion</p><p class="ps-quote" style="background:rgba(251,247,239,.9)">' + esc(s.rewrite) + '</p><p class="ps-text" style="font-size:12.5px;color:#5B534A">💡 ' + esc(s.why) + '</p><div class="ps-row" style="margin-top:8px"><button class="ps-btn ps-ghost" style="flex:1" data-act="essay-copy" data-index="' + i + '">⧉ Copy</button>' + (e.selection.range ? '<button class="ps-btn" style="flex:1" data-act="essay-replace" data-index="' + i + '">Replace in page</button>' : '') + '</div></div>';
     });
     body.innerHTML = html;
   }
@@ -672,12 +687,31 @@
     runEssay('Make it clearer');
   }
   let skipMouseupUntil = 0;
+  // Capture phase: pages that stopPropagation on mouseup/keyup must not swallow highlights.
   document.addEventListener('mouseup', (e) => {
     if (Date.now() < skipMouseupUntil) return;
     if (host.contains(e.target)) return;
     setTimeout(captureSelection, 10);
+  }, true);
+  document.addEventListener('keyup', (e) => { if (e.shiftKey || e.key === 'Shift') setTimeout(captureSelection, 10); }, true);
+  // Fallback for pages that eat mouse events entirely (editors, canvas apps):
+  // a settled non-collapsed selection outside our own UI is a highlight.
+  let selTimer = null, pointerIsDown = false;
+  document.addEventListener('pointerdown', () => { pointerIsDown = true; }, true);
+  document.addEventListener('pointerup', () => { pointerIsDown = false; }, true);
+  document.addEventListener('pointercancel', () => { pointerIsDown = false; }, true);
+  document.addEventListener('selectionchange', () => {
+    clearTimeout(selTimer);
+    selTimer = setTimeout(() => {
+      if (pointerIsDown) return;
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+      let node = sel.anchorNode;
+      if (node && node.nodeType === 3) node = node.parentElement;
+      if (node && host.contains(node)) return;
+      captureSelection();
+    }, 450);
   });
-  document.addEventListener('keyup', (e) => { if (e.shiftKey || e.key === 'Shift') setTimeout(captureSelection, 10); });
 
   /* ---------- circling ---------- */
   const ctx = canvas.getContext('2d');
@@ -789,7 +823,7 @@
     const act = btn.dataset.act;
     if (act === 'menu') { if (suppressClick) { suppressClick = false; return; } menu.hidden = !menu.hidden; bubble.hidden = true; paintLife(); }
     else if (act === 'circle') { menu.hidden = true; startCircling(); }
-    else if (act === 'improve') { menu.hidden = true; openPanel('essay'); if (!state.essay.selection) toast('Highlight a sentence on the page to get coaching.'); }
+    else if (act === 'improve') { menu.hidden = true; openPanel('essay'); if (!state.essay.selection) toast('Highlight a sentence on the page — or paste one in the panel.'); }
     else if (act === 'stats') { menu.hidden = true; openPanel('stats'); }
     else if (act === 'close') { closePanel(); }
     else if (act === 'timer') { if (suppressTimerClick) { suppressTimerClick = false; return; } setRunning(!state.timer.running); }
@@ -854,12 +888,17 @@
     if (!q) return;
     form.q.value = '';
     if (form.dataset.form === 'tutor') runTutor(q);
+    else if (form.dataset.form === 'essay-manual') {
+      state.essay.selection = { text: q.slice(0, 6000), context: q.slice(0, 4000), range: null, sig: 'manual|' + q.length };
+      state.essay.data = null; state.essay.error = null;
+      runEssay('Make it clearer');
+    }
     else runEssay(q);
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { menu.hidden = true; stopCircling(); closePanel(); demoEl.hidden = true; }
     if (e.key === 'd' && !e.metaKey && !e.ctrlKey && !e.altKey) {
-      const t = e.target;
+      const t = e.composedPath()[0];
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
       toggleDemo();
     }
