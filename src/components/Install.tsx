@@ -192,6 +192,18 @@ export function Install() {
           </div>
         </Reveal>
       </div>
+
+      <Reveal delay={120}>
+        <div className="mt-6 rounded-2xl border border-amber/45 bg-amber-mist/60 p-5 shadow-card">
+          <p className="font-display text-[17px] font-extrabold text-ink">If Chrome says no 🚧</p>
+          <ul className="mt-3 grid gap-2.5 text-[13.5px] font-semibold leading-relaxed text-inkSoft md:grid-cols-2">
+            <li className="flex gap-2"><span aria-hidden>🔘</span><span><b className="text-ink">No “Load unpacked” button?</b> Developer mode (step 3) is still off — it’s the switch in the top-right of chrome://extensions.</span></li>
+            <li className="flex gap-2"><span aria-hidden>📁</span><span><b className="text-ink">“Manifest file is missing or unreadable”?</b> You selected the .zip or a file inside it. Select the unzipped <b>pandastudy-extension</b> folder itself.</span></li>
+            <li className="flex gap-2"><span aria-hidden>🍎</span><span><b className="text-ink">macOS privacy block?</b> Chrome can be denied access to Documents/Downloads. Move the folder to your home folder and load it from there.</span></li>
+            <li className="flex gap-2"><span aria-hidden>🏫</span><span><b className="text-ink">“Disabled by administrator”?</b> A managed work/school profile blocks developer extensions — use a personal Chrome profile.</span></li>
+          </ul>
+        </div>
+      </Reveal>
     </section>
   )
 }

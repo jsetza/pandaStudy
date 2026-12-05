@@ -1,5 +1,6 @@
 // pandaStudy service worker: captures the visible tab and talks to the LLM.
 // The API key lives in chrome.storage.local and never reaches the page.
+importScripts('demo.js');
 
 const DEFAULTS = { demo: true, apiKey: '', model: 'gpt-4o-mini', baseUrl: 'https://api.openai.com/v1' };
 

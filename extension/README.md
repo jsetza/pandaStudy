@@ -42,3 +42,10 @@ It is never injected into pages and never sent anywhere except the base URL you 
 - `<all_urls>` host permissions — the panda rides on the pages you study on; capture uses the active tab grant.
 
 Esc closes the panel, menu, and circling mode at any time.
+
+## If Chrome refuses to load it
+
+- **No "Load unpacked" button** — Developer mode is off (top-right of `chrome://extensions`).
+- **"Manifest file is missing or unreadable"** — you selected the zip or a file; select the unzipped folder itself.
+- **macOS privacy block** — Chrome may be denied read access to Documents/Downloads; copy the folder to your home folder (`cp -R extension ~/pandastudy-extension`) and load that.
+- **"Disabled by administrator"** — managed work/school profiles block developer extensions; use a personal profile.

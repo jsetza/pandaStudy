@@ -18,6 +18,10 @@ const ITEMS = [
     q: 'Does it work on iPad?',
     a: 'Not yet — Chrome extensions on iPadOS are still limited. An iPad-friendly version is on the roadmap; for now pandaStudy lives in desktop Chrome (and Chromium browsers like Edge and Brave).',
   },
+  {
+    q: 'Chrome won’t let me load unpacked — what now?',
+    a: 'Four usual suspects: (1) Developer mode is off — the Load unpacked button only exists once it’s on. (2) You picked the .zip or manifest.json instead of the folder — select the unzipped pandastudy-extension folder itself. (3) macOS is blocking Chrome from reading Documents or Downloads — move the folder somewhere plain, like your home folder, and load it from there. (4) A work or school profile can disable developer extensions entirely — try a personal Chrome profile.',
+  },
 ]
 
 export function Faq() {
@@ -47,7 +51,7 @@ export function Faq() {
                 </button>
                 <div className={`faq-body ${isOpen ? 'open' : ''}`}>
                   <div>
-                    <p className="px-5 pb-5 text-[14.5px] font-semibold leading-relaxed text-inkSoft">{item.a}</p>
+                    {isOpen && <p className="animate-riseIn px-5 pb-5 text-[14.5px] font-semibold leading-relaxed text-inkSoft">{item.a}</p>}
                   </div>
                 </div>
               </div>

@@ -13,7 +13,7 @@
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*"],
-      "js": ["vendor/katex.min.js", "demo.js", "content.js"],
+      "js": ["vendor/katex.min.js", "content.js"],
       "run_at": "document_idle"
     }
   ],
