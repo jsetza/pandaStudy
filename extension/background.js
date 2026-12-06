@@ -107,7 +107,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       const cfg = await settings();
       if (cfg.demo) {
         await new Promise((r) => setTimeout(r, 700));
-        sendResponse({ ok: true, demo: true, data: msg.type === 'tutor' ? psDemoTutor(msg.topic) : psDemoEssay(msg.selection) });
+        sendResponse({ ok: true, demo: true, data: msg.type === 'tutor' ? psDemoTutor(msg.drill || msg.topic) : psDemoEssay(msg.selection) });
         return;
       }
       if (!cfg.apiKey) {
@@ -120,10 +120,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
               { role: 'system', content: TUTOR_SYSTEM },
               {
                 role: 'user',
-                content: [
-                  { type: 'text', text: (msg.question ? 'Here is the problem I circled. I am stuck on: "' + msg.question + '". Teach me one step at a time.' : 'Here is the problem I circled. Restate it, then teach me one step at a time.') + (msg.topic ? ' I am practicing the skill: ' + msg.topic + '.' : '') },
-                  { type: 'image_url', image_url: { url: msg.image, detail: 'high' } }
-                ]
+                content: msg.drill
+                  ? [{ type: 'text', text: 'No screenshot this time: invent ONE fresh practice problem on the skill "' + msg.drill + '" at the level of a student who keeps needing hints on it. Put the invented problem in restated_latex, then teach it step by step.' }]
+                  : [
+                      { type: 'text', text: (msg.question ? 'Here is the problem I circled. I am stuck on: "' + msg.question + '". Teach me one step at a time.' : 'Here is the problem I circled. Restate it, then teach me one step at a time.') + (msg.topic ? ' I am practicing the skill: ' + msg.topic + '.' : '') },
+                      { type: 'image_url', image_url: { url: msg.image, detail: 'high' } }
+                    ]
               }
             ]
           : [

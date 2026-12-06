@@ -1,9 +1,10 @@
 # pandaStudy extension 🐼
 
-A Manifest V3 Chrome extension. A panda rides on every page (drag it anywhere — it remembers where you put it):
+A Manifest V3 Chrome extension. A panda rides on every page (drag it anywhere — it remembers where you put it). First run gets a 4-step coach-mark tour (Skip anytime; it never returns once finished or once you circle, highlight or start the timer):
 
 - **✏️ Circle a problem** — drag a glowing circle; the extension captures the visible tab, crops just your circle, and a tutor restates the problem (KaTeX), asks what you're stuck on, then reveals **one step at a time**, ending with a boxed answer and a one-line key idea. `✅ Done` (or ✕ / Esc) closes the tutor and the circle disappears. Dragging straight across a sentence highlights it for the writing coach instead, even mid-circle.
-- **📝 Improve my writing** — highlight text on the page (or paste it in the panel); the coach waits for **your** request — pick a move or type your own — then returns 2–3 rewrites, each with the writing move explained. Copy, or replace the highlight in the page with one click. `↺ New text` starts over with a fresh sentence, `✅ Done` closes the coach and clears the highlight.
+- **🎯 Drill weak spot** — panda invents a fresh practice problem on your most-missed skill (demo bank offline, your model when live), teaches it, and `✅ Solved it` / `🙈 Needed help` feed the same topic stats. Also reachable from `📊 My study time → Drill it now`.
+- **📝 Improve my writing** — highlight text on the page (or paste it in the panel); the coach waits for **your** request — pick a move or type your own — then returns 2–3 rewrites with **word-level diffs** (green = added, struck = removed) and the writing move explained. Copy, replace the highlight in the page, or `✍️ Iterate` to load a rewrite as your new text and coach it again. `↺ New text` starts over with a fresh sentence, `✅ Done` closes the coach and clears the highlight.
 - **⏱ Focus timer** — click the pill to start/pause; every 25 minutes the panda asks if you want a stretch break. Persisted in `chrome.storage.local`.
 - **🎋 Panda Life** — a lite study companion, stored only in this browser:
   - **Session recap** on pause or `✅ Done studying`: `Today: 1h 12m focused · 4 problems · 🎋 +3 bamboo · Practice next: <topic>`. "Practice next" is the skill with the most hints/misses; clicking it arms circling for that topic. The recap card is draggable — grab it anywhere except its buttons.
@@ -14,6 +15,7 @@ A Manifest V3 Chrome extension. A panda rides on every page (drag it anywhere �
   - **🔥 Streak** next to the timer; a day counts at 15+ focused minutes.
   - **Moods** — happy (studied today), hungry (1 day away, asks you to study), sleepy (2+ days, droopy ears and zzz). Starting the timer makes it happy instantly.
   - **📊 My study time** in the panda menu: today's total, a 7-day bar chart with a dashed average line, streak and bamboo bank.
+  - **📣 Share my week** renders a 1080×1350 postcard (streak, bamboo, health, 7-day chart) in your palette — save it as a PNG or copy the stats as text.
   - **Demo panel** — press `d` or hold the timer pill 3s: seed 2 weeks of realistic history, skip a day, or reset. Drag its header to move it out of the way; it remembers where you put it.
   - In the tutor, `💡 Hint` and `🤔 Still tricky` log practice against the problem's topic (the model returns a short `topic` field), which is what feeds "Practice next".
 
@@ -30,6 +32,8 @@ A Manifest V3 Chrome extension. A panda rides on every page (drag it anywhere �
 Open the extension popup to:
 - toggle demo mode,
 - optionally paste your own OpenAI-compatible **API key**, model, and base URL for live responses.
+
+Or click the `demo · go live` tag on any panel header: an inline key form saves straight to `chrome.storage.local` and retries your last failed request — no popup hunt.
 
 The key is stored in `chrome.storage.local` and is only ever read by `background.js` (the service worker).
 It is never injected into pages and never sent anywhere except the base URL you configure.

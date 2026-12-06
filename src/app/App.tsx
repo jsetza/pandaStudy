@@ -46,6 +46,36 @@ export default function App() {
   const recapRef = useRef<HTMLDivElement>(null)
   const problemRef = useRef<HTMLDivElement>(null)
   const holdTimer = useRef<number | null>(null)
+  const [recapPos, setRecapPos] = useState<{ x: number; y: number } | null>(null)
+  const recapDrag = useRef<null | { id: number; sx: number; sy: number; ox: number; oy: number }>(null)
+
+  useEffect(() => {
+    if (recap && !recapPos) setRecapPos({ x: Math.max(8, window.innerWidth - 456), y: 96 })
+  }, [recap, recapPos])
+
+  const clampRecap = (p: { x: number; y: number }) => {
+    const el = recapRef.current
+    const w = el?.offsetWidth || 440
+    const h = el?.offsetHeight || 150
+    return { x: Math.max(8, Math.min(window.innerWidth - w - 8, p.x)), y: Math.max(8, Math.min(window.innerHeight - h - 8, p.y)) }
+  }
+  const recapDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button')) return
+    recapDrag.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: recapPos?.x ?? 8, oy: recapPos?.y ?? 96 }
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId)
+    } catch {
+      /* synthetic pointer */
+    }
+  }
+  const recapMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = recapDrag.current
+    if (!d || d.id !== e.pointerId) return
+    setRecapPos(clampRecap({ x: d.ox + e.clientX - d.sx, y: d.oy + e.clientY - d.sy }))
+  }
+  const recapUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (recapDrag.current?.id === e.pointerId) recapDrag.current = null
+  }
 
   useEffect(() => L.saveLife(life), [life])
   useEffect(() => saveCfg(cfg), [cfg])
@@ -271,19 +301,30 @@ export default function App() {
 
       <main className="relative z-10 mx-auto max-w-5xl px-4 pb-48 pt-6 sm:px-6">
         {recap && (
-          <div ref={recapRef} className="animate-pop mb-4 rounded-2xl border border-bamboo/50 bg-bamboo-mist/80 p-4 shadow-card">
-            <div className="flex items-start gap-3">
-              <span className="text-[22px]" aria-hidden="true">🎋</span>
-              <div className="min-w-0 flex-1">
-                <p className="label-mini">Session recap</p>
-                <p className="mt-1 text-[15px] font-extrabold leading-snug text-bamboo-dark">
-                  Today: {L.fmtDuration(recap.today.ms)} focused · {recap.today.problems} problem{recap.today.problems === 1 ? '' : 's'} · 🎋 +{recap.bamboo} bamboo
-                  {recap.next && <> · Practice next: <button className="underline decoration-bamboo/60 decoration-2 underline-offset-4 hover:text-bamboo-dark" onClick={() => practiceTopic(recap.next!)}>{recap.next}</button></>}
-                </p>
-              </div>
+          <div
+            ref={recapRef}
+            className="animate-pop fixed z-40 w-[min(440px,calc(100vw-16px))] rounded-2xl border border-bamboo/50 bg-bamboo-mist/95 p-4 shadow-lift backdrop-blur"
+            style={{ left: recapPos?.x ?? 8, top: recapPos?.y ?? 96 }}
+          >
+            <div
+              className="flex cursor-grab touch-none select-none items-center gap-2 active:cursor-grabbing"
+              onPointerDown={recapDown}
+              onPointerMove={recapMove}
+              onPointerUp={recapUp}
+              onPointerCancel={recapUp}
+            >
+              <span className="text-[11px] tracking-[2px] text-inkSoft/60" aria-hidden="true">⠿</span>
+              <p className="label-mini flex-1">session logged on this device · drag to move</p>
               <button className="text-[14px] font-extrabold text-inkSoft hover:text-berry" onClick={() => setRecap(null)} aria-label="Dismiss recap">
                 ✕
               </button>
+            </div>
+            <div className="mt-2 flex items-start gap-3">
+              <span className="text-[22px]" aria-hidden="true">🎋</span>
+              <p className="min-w-0 flex-1 text-[15px] font-extrabold leading-snug text-bamboo-dark">
+                Today: {L.fmtDuration(recap.today.ms)} focused · {recap.today.problems} problem{recap.today.problems === 1 ? '' : 's'} · 🎋 +{recap.bamboo} bamboo
+                {recap.next && <> · Practice next: <button className="underline decoration-bamboo/60 decoration-2 underline-offset-4 hover:text-bamboo-dark" onClick={() => practiceTopic(recap.next!)}>{recap.next}</button></>}
+              </p>
             </div>
           </div>
         )}

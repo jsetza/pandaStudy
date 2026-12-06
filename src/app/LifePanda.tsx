@@ -147,6 +147,16 @@ export function LifePanda({ mood, munch, running, onToggleTimer, onStudyTime, on
               >
                 {running ? '⏸ Pause focus' : '▶ Start focus'}
               </button>
+              {typeof location !== 'undefined' && location.protocol !== 'chrome-extension:' && (
+                <button
+                  className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2.5 text-left text-[14px] font-extrabold hover:bg-bamboo-mist hover:text-bamboo-dark"
+                  onClick={() => {
+                    window.location.href = '../'
+                  }}
+                >
+                  🌐 My study site
+                </button>
+              )}
               <button
                 className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2.5 text-left text-[14px] font-extrabold hover:bg-bamboo-mist hover:text-bamboo-dark"
                 onClick={() => {
