@@ -11,7 +11,12 @@ export type Session = {
   problems: number
   topics: Record<string, TopicStat>
 }
-export type Life = { sessions: Session[] }
+export type Life = {
+  sessions: Session[]
+  review?: Record<string, { due: number; level: number }>
+  freezes?: string[]
+  spent?: number
+}
 export type DayTotal = { day: string; ms: number; problems: number; bamboo: number }
 export type Mood = 'happy' | 'hungry' | 'sleepy'
 
@@ -26,7 +31,7 @@ let extLife: Life | null = null
 export async function initLife(): Promise<void> {
   if (!extStorage) return
   const s = await extStorage.get({ ps_life: null })
-  if (s.ps_life && Array.isArray(s.ps_life.sessions)) extLife = { sessions: s.ps_life.sessions }
+  if (s.ps_life && Array.isArray(s.ps_life.sessions)) extLife = s.ps_life
 }
 
 export function dayKey(d: Date | number): string {
@@ -40,7 +45,7 @@ export function loadLife(): Life {
     const raw = localStorage.getItem(KEY)
     if (raw) {
       const parsed = JSON.parse(raw)
-      if (Array.isArray(parsed.sessions)) return { sessions: parsed.sessions }
+      if (Array.isArray(parsed.sessions)) return parsed
     }
   } catch {
     /* corrupted storage starts fresh */
@@ -50,8 +55,8 @@ export function loadLife(): Life {
 
 export function saveLife(life: Life) {
   if (extStorage) {
-    extLife = life
-    extStorage.set({ ps_life: life })
+    extLife = { ...(extLife || {}), ...life }
+    extStorage.set({ ps_life: extLife })
     return
   }
   try {
@@ -85,7 +90,7 @@ export function totalBamboo(life: Life, liveMs = 0, liveProblems = 0): number {
   const key = dayKey(Date.now())
   let sum = 0
   for (const t of dayTotals(life).values()) if (t.day !== key) sum += t.bamboo
-  return sum + todayTotal(life, liveMs, liveProblems).bamboo
+  return Math.max(0, sum + todayTotal(life, liveMs, liveProblems).bamboo - (life.spent || 0))
 }
 
 export function topicTrouble(life: Life): { topic: string; trouble: number; solved: number }[] {
@@ -112,7 +117,7 @@ export function streak(life: Life, liveMs = 0): number {
   const todayKey = dayKey(Date.now())
   const qualifies = (key: string) => {
     const ms = (totals.get(key)?.ms || 0) + (key === todayKey ? liveMs : 0)
-    return ms >= STREAK_MIN
+    return ms >= STREAK_MIN || (life.freezes || []).includes(key)
   }
   const cur = new Date()
   if (!qualifies(dayKey(cur))) cur.setDate(cur.getDate() - 1)
@@ -236,11 +241,22 @@ export function seedHistory(): Life {
 
 export function skipDay(life: Life): Life {
   return {
+    ...life,
     sessions: life.sessions.map((s) => {
       const end = s.end - 86_400_000
       return { ...s, end, day: dayKey(end) }
     }),
   }
+}
+
+export function freezeOffer(life: Life, liveMs = 0): string | null {
+  const y = dayKey(Date.now() - 86_400_000)
+  const missed = (dayTotals(life).get(y)?.ms || 0) < STREAK_MIN
+  return missed && !(life.freezes || []).includes(y) && streak(life, liveMs) > 0 && totalBamboo(life, liveMs) >= 5 ? y : null
+}
+
+export function applyFreeze(life: Life, day: string): Life {
+  return { ...life, freezes: [...(life.freezes || []), day], spent: (life.spent || 0) + 5 }
 }
 
 export function fmtDuration(ms: number): string {

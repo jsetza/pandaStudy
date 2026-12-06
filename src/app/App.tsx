@@ -632,7 +632,18 @@ export default function App() {
         </div>
       )}
 
-      {showTime && <StudyTime life={life} liveMs={ms} liveProblems={run.problems} onClose={() => setShowTime(false)} />}
+      {showTime && (
+        <StudyTime
+          life={life}
+          liveMs={ms}
+          liveProblems={run.problems}
+          onClose={() => setShowTime(false)}
+          onFreeze={(day) => {
+            setLife((l) => L.applyFreeze(l, day))
+            setNote('🧊 Streak frozen — 5 🎋 spent. Panda approves.')
+          }}
+        />
+      )}
       {showDemo && (
         <DemoPanel
           onClose={() => setShowDemo(false)}

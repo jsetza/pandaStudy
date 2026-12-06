@@ -4,6 +4,9 @@ A Manifest V3 Chrome extension. A panda rides on every page (drag it anywhere �
 
 - **✏️ Circle a problem** — drag a glowing circle; the extension captures the visible tab, crops just your circle, and a tutor restates the problem (KaTeX), asks what you're stuck on, then reveals **one step at a time**, ending with a boxed answer and a one-line key idea. `✅ Done` (or ✕ / Esc) closes the tutor and the circle disappears. Dragging straight across a sentence highlights it for the writing coach instead, even mid-circle.
 - **🎯 Drill weak spot** — panda invents a fresh practice problem on your most-missed skill (demo bank offline, your model when live), teaches it, and `✅ Solved it` / `🙈 Needed help` feed the same topic stats. Also reachable from `📊 My study time → Drill it now`.
+- **🔁 Review due** — spaced repetition on top of the topic stats: solving a skill schedules its next review in 1 → 3 → 7 → 14 days; a hint or miss pulls it back to today/tomorrow. `📊 My study time` lists what's due and `🔁 <topic>` starts a review drill that pushes the next date out when solved.
+- **🧊 Streak freeze** — if yesterday slipped under 15 focused minutes, `📊 My study time` offers to freeze that day for 5 🎋 so the streak survives. Frozen days are listed under the stats.
+- **⬇️ Export / ⬆️ Import** — bottom of `📊 My study time`: download your whole history as `pandastudy-data.json`, import it on another browser, and `↺ Undo import` restores the previous data.
 - **📝 Improve my writing** — highlight text on the page (or paste it in the panel); the coach waits for **your** request — pick a move or type your own — then returns 2–3 rewrites with **word-level diffs** (green = added, struck = removed) and the writing move explained. Copy, replace the highlight in the page, or `✍️ Iterate` to load a rewrite as your new text and coach it again. `↺ New text` starts over with a fresh sentence, `✅ Done` closes the coach and clears the highlight.
 - **⏱ Focus timer** — click the pill to start/pause; every 25 minutes the panda asks if you want a stretch break. Persisted in `chrome.storage.local`.
 - **🎋 Panda Life** — a lite study companion, stored only in this browser:
@@ -57,7 +60,7 @@ It is never injected into pages and never sent anywhere except the base URL you 
 - `activeTab` + `tabs` — capture the visible tab **only when you circle something**, to crop your circle.
 - `<all_urls>` host permissions — the panda rides on the pages you study on; capture uses the active tab grant.
 
-Esc closes the panel, menu, and circling mode at any time.
+Esc closes the panel, menu, and circling mode at any time. The panel is a focus-trapped dialog (Tab cycles inside, focus returns to the panda on close), toasts are a polite live region, and `prefers-reduced-motion` stills every animation.
 
 ## If Chrome refuses to load it
 

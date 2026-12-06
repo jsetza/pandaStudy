@@ -97,6 +97,8 @@
     .ps-card { border: 1px solid rgba(34,31,29,.10); background: #fff; border-radius: 16px; padding: 12px; box-shadow: 0 2px 6px rgba(30,27,24,.06); animation: ps-rise .3s both; }
     .ps-card.ps-green { background: rgba(231,245,228,.6); border-color: rgba(123,198,123,.45); }
     .ps-card.ps-amber { background: rgba(253,240,216,.7); border-color: rgba(242,178,62,.45); }
+    .ps-card.ps-sky { background: rgba(234,243,250,.75); border-color: rgba(95,168,211,.45); }
+    .ps-card.ps-berry { background: rgba(252,231,238,.7); border-color: rgba(228,101,138,.45); }
     .ps-card.ps-final { border: 2px solid rgba(123,198,123,.65); box-shadow: 0 0 0 4px rgba(123,198,123,.2); }
     .ps-label { font-size: 10px; font-weight: 900; letter-spacing: .14em; text-transform: uppercase; color: rgba(91,83,74,.7); }
     .ps-card p.ps-text { font-size: 14px; font-weight: 700; line-height: 1.45; margin-top: 6px; }
@@ -198,7 +200,8 @@
     @keyframes ps-bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
     @keyframes ps-shimmer { from { background-position: -220% 0; } to { background-position: 220% 0; } }
     @media (max-width: 640px) { .ps-panel { right: 8px; left: 8px; top: auto; bottom: 8px; width: auto; max-height: 72vh; } .ps-corner { left: 8px; top: 8px; width: 150px; } .ps-panda-btn, .ps-panda-svg { width: 64px; height: 64px; } .ps-pill.ps-life { padding: 2px 5px; font-size: 9.5px; gap: 3px; } .ps-recap { bottom: auto; top: 64px; } .ps-demo { right: 8px; bottom: 8px; width: 210px; } .ps-toast { bottom: auto; top: 12px; } }
-    @media (prefers-reduced-motion: reduce) { * { animation-duration: .001ms !important; animation-iteration-count: 1 !important; } }
+    @media (prefers-reduced-motion: reduce) { * { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; } }
+    #pandastudy-host :focus-visible { outline: 2.5px solid #3F8F52; outline-offset: 2px; }
   </style>
   <div class="ps-layer">
     <canvas class="ps-canvas"></canvas>
@@ -207,7 +210,7 @@
       <span class="ps-zzz" hidden><i>z</i><i>z</i><i>z</i></span>
       <span class="ps-hearts" hidden>💚🎋💚</span>
       <span class="ps-munchbamboo" hidden>🎋</span>
-      <button class="ps-panda-btn" data-act="menu" aria-label="pandaStudy menu">${PANDA_SVG}</button>
+      <button class="ps-panda-btn" data-act="menu" aria-label="pandaStudy menu" aria-expanded="false">${PANDA_SVG}</button>
       <div class="ps-pillrow">
         <button class="ps-pill" data-act="timer" aria-label="Start or pause study timer (hold 3s for demo panel)"><span class="ps-pill-icon">▶</span><span class="ps-pill-time">00:00</span></button>
         <button class="ps-mini" data-act="timer-reset" aria-label="Reset study timer and log the session">↺</button>
@@ -238,7 +241,7 @@
       </div>
     </div>
     <div class="ps-hint" hidden>Drag a circle around a problem — or drag straight across a sentence to highlight it</div>
-    <aside class="ps-panel">
+    <aside class="ps-panel" role="dialog" aria-modal="true" aria-label="Panda tutor">
       <div class="ps-head">
         ${PANDA_SVG}
         <div><b class="ps-title">Panda tutor</b><span class="ps-sub">One step at a time</span></div>
@@ -248,10 +251,10 @@
       </div>
       <div class="ps-body"></div>
     </aside>
-    <div class="ps-toast" hidden></div>
+    <div class="ps-toast" role="status" aria-live="polite" hidden></div>
     <div class="ps-recap" hidden></div>
     <button class="ps-restore" data-act="show" hidden title="Show the panda again">🐼 <span class="ps-restore-time">00:00</span> · show</button>
-    <div class="ps-tour" hidden>
+    <div class="ps-tour" role="dialog" aria-label="Getting started tour" hidden>
       <p class="ps-label ps-tour-title"></p>
       <p class="ps-text ps-tour-text"></p>
       <div class="ps-tourdots"></div>
@@ -270,6 +273,7 @@
   const $ = (sel) => root.querySelector(sel);
   const layer = $('.ps-layer');
   const body = $('.ps-body');
+  const panel = $('.ps-panel');
   const canvas = $('.ps-canvas');
   const marks = $('.ps-marks');
   const menu = $('.ps-menu');
@@ -298,6 +302,7 @@
     tutor: { data: null, revealed: 0, question: null, loading: false, error: null, crop: null },
     essay: { data: null, request: null, loading: false, error: null, selection: null },
     drill: null,
+    review: false,
     keyform: false,
     share: null
   };
@@ -400,14 +405,16 @@
   let life = { sessions: [] };
   let run = { ms: 0, problems: 0, topics: {} };
   let moodDismissed = false;
+  let importBackup = null;
   let practiceTopic = null;
   const emptyRun = () => ({ ms: 0, problems: 0, topics: {} });
   const dayKey = (t) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   function saveLife() { chrome.storage.local.set({ ps_life: life }); }
   function saveRun() { chrome.storage.local.set({ ps_run: run }); }
-  chrome.storage.local.get({ ps_life: null, ps_run: null }).then((s) => {
+  chrome.storage.local.get({ ps_life: null, ps_run: null, ps_life_backup: null }).then((s) => {
     if (s.ps_life && Array.isArray(s.ps_life.sessions)) life = s.ps_life;
     if (s.ps_run && typeof s.ps_run.ms === 'number') run = { ...emptyRun(), ...s.ps_run };
+    if (s.ps_life_backup && Array.isArray(s.ps_life_backup.sessions)) importBackup = s.ps_life_backup;
     paintLife();
   });
   function dayTotals() {
@@ -428,16 +435,22 @@
       sum += Math.floor(totals[key].ms / FOCUS_BLOCK) + totals[key].problems;
     }
     const t = todayTotal();
-    return sum + Math.floor(t.ms / FOCUS_BLOCK) + t.problems;
+    return Math.max(0, sum + Math.floor(t.ms / FOCUS_BLOCK) + t.problems - (life.spent || 0));
   }
+  const frozenDay = (key) => (life.freezes || []).includes(key);
   function streak() {
     const totals = dayTotals();
     const todayMs = (totals[dayKey(Date.now())] || { ms: 0 }).ms + run.ms;
     let cursor = Date.now();
-    if (todayMs < STREAK_MIN) cursor -= DAY;
+    if (todayMs < STREAK_MIN && !frozenDay(dayKey(cursor))) cursor -= DAY;
     let n = 0;
-    while ((totals[dayKey(cursor)] || { ms: 0 }).ms >= STREAK_MIN) { n++; cursor -= DAY; }
+    while ((totals[dayKey(cursor)] || { ms: 0 }).ms >= STREAK_MIN || frozenDay(dayKey(cursor))) { n++; cursor -= DAY; }
     return n;
+  }
+  function freezeOffer() {
+    const y = dayKey(Date.now() - DAY);
+    const missed = (dayTotals()[y] || { ms: 0 }).ms < STREAK_MIN;
+    return missed && !frozenDay(y) && streak() > 0 && totalBamboo() >= 5 ? y : null;
   }
   function daysSinceStudy() {
     if (!life.sessions.length) return null;
@@ -459,6 +472,23 @@
     return Object.entries(agg).map(([topic, v]) => ({ topic, ...v })).sort((a, b) => (b.hints + b.mistakes) - (a.hints + a.mistakes));
   }
   function practiceNext() { const t = topicTrouble().find((x) => x.hints + x.mistakes > 0); return t ? t.topic : null; }
+  const REVIEW_GAP = [1, 3, 7, 14];
+  function scheduleReview(topic, kind) {
+    const r = (life.review = life.review || {});
+    const cur = r[topic] || { level: 0, due: 0 };
+    if (kind === 'solved') {
+      const level = Math.min(4, cur.level + 1);
+      r[topic] = { level, due: Date.now() + REVIEW_GAP[level - 1] * DAY };
+    } else r[topic] = { level: 0, due: Date.now() + (kind === 'mistakes' ? 0 : DAY) };
+    saveLife();
+  }
+  function reviewDue() {
+    const now = Date.now();
+    return Object.entries(life.review || {})
+      .filter(([, v]) => v && typeof v.due === 'number' && v.due <= now)
+      .sort((a, b) => a[1].due - b[1].due)
+      .map(([topic, v]) => ({ topic, overdue: Math.floor((now - v.due) / DAY) }));
+  }
   function last7() {
     const totals = dayTotals();
     const out = [];
@@ -480,6 +510,7 @@
   function bumpTopic(topic, kind) {
     const t = (run.topics[topic] = run.topics[topic] || { solved: 0, hints: 0, mistakes: 0 });
     t[kind] += 1;
+    scheduleReview(topic, kind);
     saveRun(); paintLife();
   }
   function paintLife() {
@@ -575,7 +606,13 @@
       }
       sessions.push({ id: end, day: dayKey(end), end, ms, problems, topics });
     }
-    life = { sessions };
+    life = {
+      sessions,
+      review: {
+        'related rates': { level: 1, due: Date.now() - 2 * DAY },
+        'chain rule': { level: 0, due: Date.now() - DAY }
+      }
+    };
     saveLife(); paintLife();
     toast('Seeded 2 weeks of history 🎋');
   }
@@ -670,16 +707,24 @@
     $('.ps-title').textContent = mode === 'essay' ? 'Writing coach' : mode === 'stats' ? 'My study time' : mode === 'share' ? 'Share my week' : 'Panda tutor';
     $('.ps-sub').textContent = mode === 'essay' ? 'Your ideas, sharpened' : mode === 'stats' ? 'Last 7 days on this device' : mode === 'share' ? 'A postcard of your progress' : 'One step at a time';
     render();
+    panel.setAttribute('aria-label', $('.ps-title').textContent);
+    syncMenu();
+    const f = body.querySelector('button, input, textarea, a[href]');
+    (f || $('.ps-close')).focus({ preventScroll: true });
   }
   function closePanel() {
+    const wasOpen = layer.classList.contains('ps-open');
     layer.classList.remove('ps-open');
     state.mode = null;
     state.drill = null;
+    state.review = false;
     state.keyform = false;
     points = [];
     redraw();
     paintMarks([]);
+    if (wasOpen) pandaBtn.focus({ preventScroll: true });
   }
+  function syncMenu() { pandaBtn.setAttribute('aria-expanded', String(!menu.hidden)); }
   function setThinking(on) {
     state.thinking = on;
     $('.ps-panda-btn').classList.toggle('ps-thinking', on);
@@ -715,7 +760,7 @@
       return;
     }
     let html = state.drill && !t.crop
-      ? '<div class="ps-card ps-amber"><p class="ps-label">🎯 weak-spot drill</p><p class="ps-text">Fresh practice on <b>' + esc(state.drill) + '</b> — panda invents a problem at your level, then teaches it. Solved it? Bank the bamboo.</p></div>'
+      ? '<div class="ps-card ' + (state.review ? 'ps-sky' : 'ps-amber') + '"><p class="ps-label">' + (state.review ? '🔁 spaced review' : '🎯 weak-spot drill') + '</p><p class="ps-text">Fresh practice on <b>' + esc(state.drill) + '</b> — panda invents a problem at your level, then teaches it. Solved it? Bank the bamboo' + (state.review ? ' and push the next review out.' : '.') + '</p></div>'
       : '<div class="ps-card"><img src="' + t.crop + '" alt="Circled region" style="max-height:120px;width:100%;object-fit:contain;background:#fff;border-radius:10px"><p class="ps-label" style="margin-top:8px">your circle · sent to panda</p></div>';
     if (t.loading && !t.data) html += '<div class="ps-loading"><i></i><i></i><i></i> Panda is reading your circle…</div><div class="ps-skel"></div><div class="ps-skel" style="width:80%"></div>';
     if (t.error && !t.data) html += '<div class="ps-card ps-error"><p class="ps-text">Oops — panda dropped that one. ' + esc(t.error) + '</p><div class="ps-row" style="margin-top:8px"><button class="ps-btn ps-soft" data-act="tutor-retry">↻ Try again</button></div></div>';
@@ -786,6 +831,8 @@
     });
     const st = streak();
     const next = practiceNext();
+    const due = reviewDue();
+    const fz = freezeOffer();
     const h = health();
     const hGrad = h >= 55 ? 'linear-gradient(90deg,#A8E6A1,#7BC67B 60%,#3F8F52)' : h >= 30 ? 'linear-gradient(90deg,#FDF0D8,#F2B23E)' : 'linear-gradient(90deg,#F2A0B5,#E4658A)';
     body.innerHTML =
@@ -794,7 +841,14 @@
       '<div class="ps-legend"><svg width="20" height="6" aria-hidden="true"><line x1="0" y1="3" x2="20" y2="3" stroke="#5B534A" stroke-width="1.6" stroke-dasharray="5 4" opacity=".75"/></svg>7-day avg ' + fmtDuration(avg) + '</div>' +
       '<svg viewBox="0 0 320 152" style="width:100%" role="img" aria-label="Focused minutes per day, last 7 days"><defs><linearGradient id="psBarGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#A8E6A1"/><stop offset="100%" stop-color="#7BC67B"/></linearGradient><linearGradient id="psBarToday" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7BC67B"/><stop offset="100%" stop-color="#25603A"/></linearGradient></defs><line x1="8" y1="' + base + '" x2="312" y2="' + base + '" stroke="#D9D3C9" stroke-width="1.5"/><line x1="8" y1="' + avgY + '" x2="312" y2="' + avgY + '" stroke="#5B534A" stroke-width="1.6" stroke-dasharray="6 6" opacity=".75"/>' + bars + '</svg>' +
       '<div class="ps-statgrid"><div class="ps-statcard"><p class="ps-label">Streak</p><b>🔥 ' + st + ' day' + (st === 1 ? '' : 's') + '</b><small>a day counts at 15m+</small></div><div class="ps-statcard ps-green"><p class="ps-label">Bamboo bank</p><b>🎋 ' + totalBamboo() + '</b><small>1 per 25m + 1 per problem</small></div></div>' +
-      (next ? '<div class="ps-card ps-amber"><p class="ps-label">Practice next</p><p class="ps-text">' + esc(next) + ' — the skill with the most hints and misses.</p><button class="ps-btn ps-soft" data-act="drill" style="margin-top:8px;width:100%">🎯 Drill it now — panda invents a problem</button></div>' : '<div class="ps-empty">No tricky topics yet. Use 💡 Hint or  Still tricky in the tutor and panda will queue practice here.</div>');
+      (due.length ? '<div class="ps-card ps-sky"><p class="ps-label">🔁 Review due</p><p class="ps-text" style="font-size:12.5px;color:#5B534A">Spaced repetition: solve it again today, then in 3, 7 and 14 days so it sticks.</p>' +
+        due.slice(0, 3).map((d) => '<button class="ps-btn ps-soft" style="margin-top:8px;width:100%" data-act="review" data-value="' + esc(d.topic) + '">🔁 ' + esc(d.topic) + ' · ' + (d.overdue > 0 ? d.overdue + 'd overdue' : 'due today') + '</button>').join('') +
+        (due.length > 3 ? '<p class="ps-text" style="font-size:11.5px;color:#5B534A;margin-top:6px">+' + (due.length - 3) + ' more waiting</p>' : '') + '</div>' : '') +
+      (fz ? '<div class="ps-card ps-berry"><p class="ps-label">🧊 Streak at risk</p><p class="ps-text" style="font-size:12.5px;color:#5B534A">Yesterday slipped under 15m. Spend 5 🎋 to freeze that day and keep 🔥 ' + st + ' alive.</p><button class="ps-btn" style="margin-top:8px;width:100%" data-act="freeze">🧊 Freeze yesterday (5 🎋)</button></div>' : '') +
+      (next ? '<div class="ps-card ps-amber"><p class="ps-label">Practice next</p><p class="ps-text">' + esc(next) + ' — the skill with the most hints and misses.</p><button class="ps-btn ps-soft" data-act="drill" style="margin-top:8px;width:100%">🎯 Drill it now — panda invents a problem</button></div>' : '<div class="ps-empty">No tricky topics yet. Use 💡 Hint or  Still tricky in the tutor and panda will queue practice here.</div>') +
+      (importBackup ? '<div class="ps-card ps-amber"><p class="ps-text" style="font-size:12.5px">Imported data is live on this device.</p><button class="ps-btn ps-ghost" style="margin-top:8px;width:100%" data-act="import-undo">↺ Undo import — restore previous data</button></div>' : '') +
+      '<div class="ps-row" style="margin-top:10px"><button class="ps-btn ps-ghost" style="flex:1" data-act="export">⬇️ Export data</button><button class="ps-btn ps-ghost" style="flex:1" data-act="import">⬆️ Import</button><input type="file" accept=".json,application/json" data-file="import" hidden aria-label="Import pandaStudy data JSON"></div>' +
+      '<p class="ps-text" style="font-size:11px;color:#5B534A;margin-top:6px">Your history lives only in this browser. Export it to move devices or keep a backup.</p>';
   }
 
   /* ---------- word-level diff (LCS) for writing suggestions ---------- */
@@ -1118,7 +1172,7 @@
     const btn = e.target.closest('[data-act]');
     if (!btn) return;
     const act = btn.dataset.act;
-    if (act === 'menu') { if (suppressClick) { suppressClick = false; return; } menu.hidden = !menu.hidden; bubble.hidden = true; paintLife(); paintTour(); }
+    if (act === 'menu') { if (suppressClick) { suppressClick = false; return; } menu.hidden = !menu.hidden; bubble.hidden = true; paintLife(); paintTour(); syncMenu(); }
     else if (act === 'circle') { menu.hidden = true; startCircling(); }
     else if (act === 'improve') { menu.hidden = true; openPanel('essay'); if (!state.essay.selection) toast('Highlight a sentence on the page — or paste one in the panel.'); }
     else if (act === 'stats') { menu.hidden = true; openPanel('stats'); }
@@ -1127,9 +1181,43 @@
       const topic = practiceNext();
       if (!topic) { toast('No weak spots yet — 💡 Hint or 🤔 Still tricky in the tutor queues one.'); return; }
       state.drill = topic;
+      state.review = false;
       state.tutor = { data: null, revealed: 0, question: null, loading: false, error: null, crop: null };
       openPanel('tutor');
       runTutor();
+    }
+    else if (act === 'review') {
+      state.drill = btn.dataset.value;
+      state.review = true;
+      state.tutor = { data: null, revealed: 0, question: null, loading: false, error: null, crop: null };
+      openPanel('tutor');
+      runTutor();
+      toast('🔁 Reviewing ' + state.drill + ' — solve it to push the next review out.');
+    }
+    else if (act === 'freeze') {
+      const y = freezeOffer();
+      if (!y) { toast('Nothing to freeze right now.'); return; }
+      life.freezes = [...(life.freezes || []), y];
+      life.spent = (life.spent || 0) + 5;
+      saveLife(); paintLife(); render();
+      toast('🧊 Froze ' + y + ' — streak kept, 5 🎋 spent.');
+    }
+    else if (act === 'export') {
+      const payload = JSON.stringify({ app: 'pandastudy', version: 1, exported: Date.now(), life }, null, 2);
+      const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
+      const a = document.createElement('a');
+      a.href = url; a.download = 'pandastudy-data.json';
+      document.documentElement.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      toast('⬇️ Exported pandastudy-data.json — keep it safe.');
+    }
+    else if (act === 'import') { const inp = body.querySelector('input[data-file="import"]'); if (inp) inp.click(); }
+    else if (act === 'import-undo') {
+      if (!importBackup) return;
+      life = importBackup; importBackup = null;
+      chrome.storage.local.remove('ps_life_backup');
+      saveLife(); paintLife(); render();
+      toast('↺ Previous data restored.');
     }
     else if (act === 'share') { menu.hidden = true; state.share = makeShareCard(); openPanel('share'); }
     else if (act === 'share-copy') {
@@ -1248,6 +1336,31 @@
       render();
     }
     else runEssay(q);
+  });
+  root.addEventListener('change', async (e) => {
+    const inp = e.target.closest && e.target.closest('input[data-file="import"]');
+    if (!inp || !inp.files || !inp.files[0]) return;
+    try {
+      const parsed = JSON.parse(await inp.files[0].text());
+      const src = parsed && parsed.life ? parsed.life : parsed;
+      if (!src || !Array.isArray(src.sessions)) throw new Error('shape');
+      const sessions = src.sessions.filter((s) => s && typeof s.ms === 'number' && typeof s.day === 'string');
+      if (!sessions.length) throw new Error('empty');
+      importBackup = life;
+      chrome.storage.local.set({ ps_life_backup: life });
+      life = { sessions, review: src.review || {}, freezes: src.freezes || [], spent: src.spent || 0 };
+      saveLife(); paintLife(); render();
+      toast('Imported ' + sessions.length + ' sessions — ↺ Undo below.');
+    } catch { toast('That file is not pandaStudy data.'); }
+    inp.value = '';
+  });
+  root.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab' || !layer.classList.contains('ps-open')) return;
+    const f = [...panel.querySelectorAll('button, input, textarea, a[href]')].filter((el) => !el.hidden && el.getClientRects().length);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && root.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && root.activeElement === last) { e.preventDefault(); first.focus(); }
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { menu.hidden = true; stopCircling(); closePanel(); demoEl.hidden = true; }

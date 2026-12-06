@@ -1,8 +1,8 @@
-import { MIN, fmtDuration, health, healthLabel, last7, streak, totalBamboo, todayTotal, type Life } from './life'
+import { MIN, fmtDuration, freezeOffer, health, healthLabel, last7, streak, totalBamboo, todayTotal, type Life } from './life'
 
-type Props = { life: Life; liveMs: number; liveProblems: number; onClose: () => void }
+type Props = { life: Life; liveMs: number; liveProblems: number; onClose: () => void; onFreeze: (day: string) => void }
 
-export function StudyTime({ life, liveMs, liveProblems, onClose }: Props) {
+export function StudyTime({ life, liveMs, liveProblems, onClose, onFreeze }: Props) {
   const days = last7(life, liveMs)
   const today = todayTotal(life, liveMs, liveProblems)
   const max = Math.max(...days.map((d) => d.ms), 30 * MIN)
@@ -107,6 +107,21 @@ export function StudyTime({ life, liveMs, liveProblems, onClose }: Props) {
             <p className="text-[11px] font-bold text-inkSoft">1 per 25m + 1 per problem</p>
           </div>
         </div>
+
+        {freezeOffer(life, liveMs) && (
+          <div className="mt-3 rounded-2xl border border-berry/40 bg-berry-mist px-3 py-2.5">
+            <p className="label-mini">🧊 Streak at risk</p>
+            <p className="mt-1 text-[12px] font-bold text-inkSoft">
+              Yesterday slipped under 15m. Spend 5 🎋 to freeze that day and keep 🔥 {streak(life, liveMs)} alive.
+            </p>
+            <button className="btn-primary mt-2 w-full !py-2 !text-[13px]" onClick={() => onFreeze(freezeOffer(life, liveMs)!)}>
+              🧊 Freeze yesterday (5 🎋)
+            </button>
+          </div>
+        )}
+        {(life.freezes || []).length > 0 && (
+          <p className="mt-2 text-[11px] font-bold text-inkSoft">🧊 Frozen days: {(life.freezes || []).join(', ')}</p>
+        )}
       </div>
     </div>
   )
