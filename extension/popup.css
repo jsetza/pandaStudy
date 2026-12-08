@@ -1,0 +1,24 @@
+* { box-sizing: border-box; margin: 0; }
+body { width: 300px; font-family: Nunito, ui-rounded, system-ui, sans-serif; background: #FBF7EF; color: #1E1B18; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+header { display: flex; align-items: center; gap: 10px; }
+header b { font-size: 17px; font-weight: 800; display: block; }
+header span { font-size: 11px; font-weight: 700; color: #25603A; }
+.card { background: #fff; border: 1px solid rgba(34,31,29,.1); border-radius: 14px; padding: 12px; box-shadow: 0 2px 6px rgba(30,27,24,.06); }
+.cap { font-size: 10px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: rgba(91,83,74,.7); margin-bottom: 8px; }
+.toggle { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.toggle input { position: absolute; opacity: 0; }
+.track { flex: none; width: 40px; height: 23px; border-radius: 99px; background: #D9D3C9; position: relative; transition: background .18s; margin-top: 2px; }
+.knob { position: absolute; left: 3px; top: 3px; width: 17px; height: 17px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .18s; }
+.toggle input:checked + .track { background: #7BC67B; }
+.toggle input:checked + .track .knob { transform: translateX(17px); }
+.toggle input:focus-visible + .track { outline: 2px solid #3F8F52; outline-offset: 2px; }
+.lbl b { font-size: 13.5px; font-weight: 800; display: block; }
+.lbl small { font-size: 11px; font-weight: 600; color: #5B534A; line-height: 1.35; display: block; margin-top: 2px; }
+label { display: block; font-size: 11.5px; font-weight: 800; color: #5B534A; margin-bottom: 8px; }
+input[type=password], input[type=text] { width: 100%; margin-top: 3px; border: 1px solid rgba(34,31,29,.18); background: rgba(251,247,239,.7); border-radius: 10px; padding: 7px 10px; font: 600 12.5px Nunito, system-ui, sans-serif; color: #1E1B18; outline: none; }
+input:focus { border-color: #7BC67B; background: #fff; box-shadow: 0 0 0 3px rgba(123,198,123,.25); }
+button { width: 100%; border: 0; border-radius: 10px; padding: 9px; font: 800 13px Nunito, system-ui, sans-serif; color: #fff; background: linear-gradient(135deg,#8ED487,#5FB368 52%,#3F8F52); cursor: pointer; }
+button:hover { filter: brightness(1.05); }
+.note { font-size: 11px; font-weight: 700; color: #25603A; margin-top: 8px; line-height: 1.4; }
+#live[hidden] { display: none; }
+footer { font-size: 11.5px; font-weight: 700; color: #5B534A; text-align: center; }

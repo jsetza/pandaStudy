@@ -1,0 +1,13 @@
+{
+  "appId": "com.pandastudy.notes",
+  "appName": "pandaStudy",
+  "webDir": "dist",
+  "backgroundColor": "#FFFDF7",
+  "server": {
+    "appStartPath": "notes/index.html"
+  },
+  "ios": {
+    "contentInset": "never",
+    "preferredContentMode": "mobile"
+  }
+}

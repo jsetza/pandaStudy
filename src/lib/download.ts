@@ -1,0 +1,1 @@
+export const ZIP_URL = `${import.meta.env.BASE_URL}pandastudy-extension.zip`

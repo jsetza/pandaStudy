@@ -1,0 +1,20 @@
+# pandaStudy AI server. Deploy: npx wrangler deploy (from this folder).
+name = "pandastudy-ai"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+MODEL = "gpt-4o-mini"
+UPSTREAM = "https://api.openai.com/v1"
+PER_DEVICE_DAILY = "20"
+DAILY_BUDGET_USD = "0.50"
+# gpt-4o-mini prices, in US dollars per million tokens. Update these if you change MODEL.
+INPUT_USD_PER_M = "0.15"
+OUTPUT_USD_PER_M = "0.60"
+# Who may call it: the website, the iPad app, the Chrome extension, local development.
+ALLOWED_ORIGINS = "https://jsetza.github.io,capacitor://localhost,chrome-extension://*,http://localhost:*"
+
+# Daily counters. Created with: npx wrangler kv namespace create LIMITS
+[[kv_namespaces]]
+binding = "LIMITS"
+id = "fd9156511ac445e3be21fafc3c9d7b55"

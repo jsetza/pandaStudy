@@ -1,0 +1,15 @@
+{
+  "name": "pandaStudy Notes",
+  "short_name": "pandaStudy",
+  "description": "Circle a problem and your panda study buddy teaches it step by step.",
+  "start_url": "./notes/",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FBF7EF",
+  "theme_color": "#7BC67B",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

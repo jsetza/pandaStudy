@@ -1,0 +1,32 @@
+/* pandaStudy Notes: iPad-first notebook UI */
+.notes-root { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.notes-root textarea, .notes-root input { -webkit-user-select: text; user-select: text; }
+.notes-scroll { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.notes-toolbar { scrollbar-width: none; padding-top: max(6px, env(safe-area-inset-top)); }
+.notes-toolbar::-webkit-scrollbar { display: none; }
+.tb { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; font-size: 18px; font-weight: 800; color: #1E1B18; transition: background .12s; }
+.tb:hover { background: #F3EDE1; }
+.tb:disabled { opacity: .3; }
+.tb-sep { width: 1px; height: 24px; background: rgba(34,31,29,.14); margin: 0 4px; flex-shrink: 0; }
+.notes-pop { position: absolute; top: calc(100% + 6px); z-index: 40; width: 290px; padding: 8px; border-radius: 18px; background: #fff; border: 1px solid rgba(217,211,201,.8); box-shadow: 0 2px 4px rgba(30,27,24,.05), 0 24px 48px -18px rgba(37,96,58,.28); }
+.pop-item { display: block; width: 100%; text-align: left; padding: 10px 10px; border-radius: 12px; font-size: 14px; font-weight: 800; color: #1E1B18; }
+.pop-item:hover { background: #E7F5E4; color: #25603A; }
+.sel-btn { padding: 8px 10px; border-radius: 12px; font-size: 13.5px; font-weight: 800; color: #1E1B18; }
+.sel-btn:hover { background: #E7F5E4; }
+.notes-panda { filter: drop-shadow(0 8px 14px rgba(37,96,58,.28)); }
+.notes-panel { right: 12px; top: 64px; bottom: 12px; width: min(400px, calc(100vw - 24px)); }
+@media (max-width: 700px) and (orientation: portrait) { .notes-panel { top: auto; left: 12px; width: auto; height: 62vh; } }
+.notes-text::placeholder { color: rgba(91,83,74,.45); }
+
+/* long menus and thumbnail rails scroll in the app's own colors */
+.notes-menu { max-height: min(62vh, 560px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: #7BC67B #F3EDE1; }
+.notes-menu::-webkit-scrollbar { width: 8px; }
+.notes-menu::-webkit-scrollbar-track { background: #F3EDE1; border-radius: 8px; }
+.notes-menu::-webkit-scrollbar-thumb { background: #7BC67B; border-radius: 8px; }
+.notes-menu::-webkit-scrollbar-thumb:hover { background: #3F8F52; }
+.notes-scroll-thin { scrollbar-width: thin; scrollbar-color: #7BC67B #F3EDE1; }
+.notes-scroll-thin::-webkit-scrollbar { width: 8px; }
+.notes-scroll-thin::-webkit-scrollbar-track { background: #F3EDE1; border-radius: 8px; }
+.notes-scroll-thin::-webkit-scrollbar-thumb { background: #7BC67B; border-radius: 8px; }
+.notes-scroll-thin::-webkit-scrollbar-thumb:hover { background: #3F8F52; }
+.notes-rail { padding-top: env(safe-area-inset-top); }

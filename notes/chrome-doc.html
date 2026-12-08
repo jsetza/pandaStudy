@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Tells the INSTALLED pandaStudy extension to skip this page: the demo runs its own copy below. -->
+    <meta name="pandastudy-demo" content="1" />
+    <title>Week 12 Homework — pandaStudy demo</title>
+    <link rel="icon" href="../ext/icons/icon16.png" />
+    <link rel="stylesheet" href="../ext/vendor/katex.min.css" />
+    <style>
+      html, body { height: 100%; }
+      body {
+        margin: 0; overflow: hidden; display: flex; flex-direction: column;
+        font-family: Nunito, ui-rounded, system-ui, sans-serif; color: #1E1B18;
+        background: #e9e7e2;
+      }
+      /* ---------- word-processor toolbar ---------- */
+      .cd-toolbar { flex: none; background: #f6f4f0; border-bottom: 1px solid #d9d3c9; user-select: none; }
+      .cd-menubar { display: flex; align-items: center; gap: 2px; padding: 4px 10px 0; }
+      .cd-menu { position: relative; }
+      .cd-menu > button {
+        border: 0; background: transparent; font: 700 12.5px Nunito, system-ui, sans-serif; color: #4a443d;
+        padding: 5px 9px; border-radius: 7px; cursor: pointer;
+      }
+      .cd-menu > button:hover, .cd-menu.open > button { background: #e7f5e4; color: #25603a; }
+      .cd-drop {
+        display: none; position: absolute; left: 0; top: calc(100% + 3px); z-index: 60;
+        min-width: 190px; background: #fff; border: 1px solid #d9d3c9; border-radius: 10px;
+        box-shadow: 0 10px 26px -8px rgba(30, 27, 24, 0.28); padding: 5px;
+      }
+      .cd-menu.open .cd-drop { display: block; }
+      .cd-drop button {
+        display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 14px;
+        border: 0; background: transparent; text-align: left; cursor: pointer;
+        font: 700 12.5px Nunito, system-ui, sans-serif; color: #1E1B18; padding: 7px 9px; border-radius: 7px;
+      }
+      .cd-drop button:hover { background: #e7f5e4; color: #25603a; }
+      .cd-drop small { color: #9a928a; font-weight: 700; }
+      .cd-docstatus { margin-left: auto; font-size: 11px; font-weight: 800; color: #9a928a; padding-right: 4px; }
+      .cd-formatbar { display: flex; align-items: center; gap: 6px; padding: 5px 10px 7px; }
+      .cd-formatbar select {
+        font: 700 12px Nunito, system-ui, sans-serif; color: #1E1B18; background: #fff;
+        border: 1px solid #d9d3c9; border-radius: 7px; padding: 4px 6px; cursor: pointer;
+      }
+      .cd-fbtn {
+        width: 28px; height: 28px; border: 1px solid transparent; background: transparent; border-radius: 7px;
+        font: 800 13px Georgia, serif; color: #4a443d; cursor: pointer;
+      }
+      .cd-fbtn:hover { background: #e7f5e4; }
+      .cd-fbtn.on { background: #d3ecd0; border-color: #7bc67b; color: #25603a; }
+      .cd-sep { width: 1px; height: 20px; background: #d9d3c9; margin: 0 3px; }
+      /* ---------- canvas + page ---------- */
+      .cd-canvas { flex: 1; min-height: 0; overflow: auto; padding: 26px 16px 90px; }
+      .cd-canvas::-webkit-scrollbar { width: 12px; }
+      .cd-canvas::-webkit-scrollbar-track { background: #e0ddd6; }
+      .cd-canvas::-webkit-scrollbar-thumb { background: #b4c9a8; border-radius: 99px; border: 3px solid #e0ddd6; }
+      .cd-canvas::-webkit-scrollbar-thumb:hover { background: #7bc67b; }
+      .cd-page {
+        width: 816px; max-width: 100%; margin: 0 auto; background: #fff; min-height: 1000px;
+        padding: 74px 84px 90px; box-shadow: 0 2px 6px rgba(30, 27, 24, 0.14), 0 14px 34px -12px rgba(30, 27, 24, 0.22);
+        font-family: Georgia, 'Times New Roman', serif; font-size: 15px; line-height: 1.65; color: #232019;
+      }
+      .cd-page h1 { font-size: 1.85em; margin: 0; letter-spacing: -0.01em; }
+      .cd-sub { font-style: italic; color: #7a7268; margin: 4px 0 0; font-size: 0.95em; }
+      .cd-rule { border: 0; border-top: 1.5px solid #d9d3c9; margin: 20px 0 22px; }
+      .cd-page h2 { font-size: 1.12em; margin: 26px 0 10px; color: #25603a; font-family: Nunito, system-ui, sans-serif; font-weight: 900; letter-spacing: 0.02em; }
+      .cd-problems { margin: 0; padding-left: 26px; list-style: decimal; }
+      .cd-problems li { margin: 0 0 20px; padding-left: 6px; }
+      .cd-problems .katex { font-size: 1.12em; }
+      .cd-work {
+        font-family: Kalam, cursive; font-weight: 400; color: #2b59c3; font-size: 1.32em; line-height: 1.5;
+        margin: 8px 0 0 4px; transform: rotate(-1.1deg); transform-origin: left top;
+      }
+      .cd-box { border: 2.2px solid #2b59c3; border-radius: 5px; padding: 0 9px; margin-left: 4px; display: inline-block; transform: rotate(1.4deg); }
+      .cd-editnote { font-family: Nunito, system-ui, sans-serif; font-size: 11.5px; font-weight: 800; color: #9a928a; margin: 0 0 6px; }
+      #gatsby { margin: 0; outline: none; caret-color: #3f8f52; border-radius: 6px; }
+      #gatsby:focus { box-shadow: 0 0 0 2px rgba(123, 198, 123, 0.45); }
+      /* ---------- coach marks ---------- */
+      .cd-coach {
+        position: fixed; left: 14px; bottom: 14px; z-index: 500; width: 300px;
+        background: #fbf7ef; border: 1.5px solid rgba(123, 198, 123, 0.65); border-radius: 16px;
+        box-shadow: 0 12px 30px -8px rgba(30, 27, 24, 0.3); padding: 12px 14px;
+        font-family: Nunito, system-ui, sans-serif;
+      }
+      .cd-coach-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .cd-coach-head b { font-size: 13px; font-weight: 900; color: #25603a; }
+      .cd-coach-head span { font-size: 11px; font-weight: 800; color: #9a928a; }
+      .cd-coach-x { border: 0; background: transparent; cursor: pointer; font-size: 13px; color: #9a928a; padding: 2px 4px; border-radius: 6px; }
+      .cd-coach-x:hover { background: rgba(30, 27, 24, 0.07); }
+      .cd-step { display: flex; gap: 9px; align-items: flex-start; padding: 7px 0 0; transition: opacity 0.45s ease, transform 0.45s ease; }
+      .cd-step i {
+        flex: none; width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center;
+        font: 900 11px Nunito, system-ui, sans-serif; font-style: normal;
+        background: #e4e0d8; color: #7a7268; margin-top: 1px;
+      }
+      .cd-step p { margin: 0; font-size: 12px; font-weight: 700; line-height: 1.45; color: #7a7268; }
+      .cd-step.now i { background: #3f8f52; color: #fff; box-shadow: 0 0 0 3px rgba(123, 198, 123, 0.35); }
+      .cd-step.now p { color: #1e1b18; font-weight: 800; }
+      .cd-step.bye { opacity: 0; transform: translateX(-14px); }
+      .cd-step.bye i { background: #7bc67b; color: #fff; }
+      .cd-coach-done { margin: 8px 0 0; font-size: 12.5px; font-weight: 800; color: #25603a; }
+    </style>
+  </head>
+  <body>
+    <div class="cd-toolbar">
+      <div class="cd-menubar" id="cd-menubar">
+        <div class="cd-menu"><button type="button">File</button>
+          <div class="cd-drop">
+            <button type="button" data-cmd="download">Download .txt <small>⌘S</small></button>
+            <button type="button" data-cmd="print">Print… <small>⌘P</small></button>
+          </div>
+        </div>
+        <div class="cd-menu"><button type="button">Edit</button>
+          <div class="cd-drop">
+            <button type="button" data-cmd="undo">Undo <small>⌘Z</small></button>
+            <button type="button" data-cmd="redo">Redo <small>⇧⌘Z</small></button>
+            <button type="button" data-cmd="selectall">Select all <small>⌘A</small></button>
+          </div>
+        </div>
+        <div class="cd-menu"><button type="button">View</button>
+          <div class="cd-drop">
+            <button type="button" data-cmd="zoom:0.9">Zoom 90%</button>
+            <button type="button" data-cmd="zoom:1">Zoom 100% <small>✓</small></button>
+            <button type="button" data-cmd="zoom:1.1">Zoom 110%</button>
+            <button type="button" data-cmd="zoom:1.25">Zoom 125%</button>
+          </div>
+        </div>
+        <div class="cd-menu"><button type="button">Insert</button>
+          <div class="cd-drop">
+            <button type="button" data-cmd="hr">Horizontal line</button>
+            <button type="button" data-cmd="date">Today's date</button>
+          </div>
+        </div>
+        <div class="cd-menu"><button type="button">Format</button>
+          <div class="cd-drop">
+            <button type="button" data-cmd="bold">Bold <small>⌘B</small></button>
+            <button type="button" data-cmd="italic">Italic <small>⌘I</small></button>
+            <button type="button" data-cmd="underline">Underline <small>⌘U</small></button>
+            <button type="button" data-cmd="removeFormat">Clear formatting</button>
+          </div>
+        </div>
+        <span class="cd-docstatus">Demo doc · edits stay in this tab</span>
+      </div>
+      <div class="cd-formatbar">
+        <select id="cd-font" aria-label="Font">
+          <option value="Georgia, 'Times New Roman', serif" selected>Georgia</option>
+          <option value="'Times New Roman', serif">Times New Roman</option>
+          <option value="Arial, sans-serif">Arial</option>
+          <option value="'Courier New', monospace">Courier New</option>
+        </select>
+        <select id="cd-size" aria-label="Font size">
+          <option>11</option><option>12</option><option>14</option><option selected>15</option><option>16</option><option>18</option>
+        </select>
+        <span class="cd-sep"></span>
+        <button type="button" class="cd-fbtn" data-cmd="bold" aria-label="Bold"><b>B</b></button>
+        <button type="button" class="cd-fbtn" data-cmd="italic" aria-label="Italic"><i>I</i></button>
+        <button type="button" class="cd-fbtn" data-cmd="underline" aria-label="Underline"><u>U</u></button>
+        <span class="cd-sep"></span>
+        <button type="button" class="cd-fbtn" data-cmd="removeFormat" aria-label="Clear formatting" style="font-family: Nunito, sans-serif; font-size: 11px">Tx</button>
+      </div>
+    </div>
+
+    <div class="cd-canvas" id="cd-canvas">
+      <div class="cd-page" id="cd-page">
+        <h1>Week 12 Homework</h1>
+        <p class="cd-sub">Calculus + English 1A · due Friday</p>
+        <hr class="cd-rule" />
+        <h2>Calculus</h2>
+        <ol class="cd-problems">
+          <li id="q1">Evaluate&nbsp; <span data-tex="\int x\,e^{x}\,dx"></span></li>
+          <li id="q2">Find&nbsp; <span data-tex="\lim_{x \to 0} \dfrac{\sin 3x}{x}"></span></li>
+          <li id="q3">
+            Find&nbsp; <span data-tex="\dfrac{d}{dx}\left[x^{2}\ln x\right]"></span>
+            <div class="cd-work" id="q3-work">d/dx [x² · ln x] = 2x · (1/x) = <span class="cd-box">2</span></div>
+          </li>
+        </ol>
+        <h2>English 1A — The Great Gatsby</h2>
+        <p class="cd-editnote">Draft paragraph · click inside to edit</p>
+        <p id="gatsby" contenteditable="true" spellcheck="false">In the novel, Gatsby throws huge parties every weekend at his mansion in West Egg. The green light is important to Gatsby and it means a lot to him. He stares at it across the bay because Daisy lives there, and over time the light becomes a symbol of everything he hopes to win back.</p>
+      </div>
+    </div>
+
+    <!-- The REAL extension files, copied verbatim from extension/ by scripts/copy-ext.mjs -->
+    <script src="../ext/vendor/katex.min.js"></script>
+    <script src="../ext/demo.js"></script>
+    <script src="../ext/ai-core.js"></script>
+    <script>
+      // ---------- chrome shim: exactly the API surface content.js uses ----------
+      // storage.local (promise-style, localStorage-backed with a psx_ prefix),
+      // runtime.getURL, runtime.sendMessage (callback-style) routed to ai-core.js.
+      (() => {
+        window.__pandastudyDemoShim = true;
+        const P = 'psx_';
+        const read = (k, d) => { try { const v = localStorage.getItem(P + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } };
+        const write = (k, v) => { try { localStorage.setItem(P + k, JSON.stringify(v)); } catch (e) { /* full/blocked */ } };
+
+        // A judge pass from the frame URL (#pass=) or one the notes app already saved.
+        const hashPass = (location.hash.match(/[#&]pass=([A-Za-z0-9-]{4,64})/) || [])[1] || '';
+        let sitePass = '';
+        try { sitePass = String(JSON.parse(localStorage.getItem('pandastudy_app_cfg') || '{}').pass || ''); } catch (e) { sitePass = ''; }
+        const pass = hashPass || sitePass;
+        if (/^[A-Za-z0-9-]{4,64}$/.test(pass) && !read('apiKey', '')) { write('pass', pass); write('demo', false); }
+        // The demo page has its own numbered coach marks; skip the extension's corner tour.
+        write('ps_tour_done', true);
+
+        const deviceId = () => {
+          let id = '';
+          try { id = localStorage.getItem('pandastudy_device_id') || ''; } catch (e) { /* ignore */ }
+          if (!id) {
+            id = 'd-' + crypto.randomUUID();
+            try { localStorage.setItem('pandastudy_device_id', id); } catch (e) { /* ignore */ }
+          }
+          return id;
+        };
+        const settings = () => ({
+          demo: read('demo', true), apiKey: read('apiKey', ''), model: read('model', 'gpt-4o-mini'),
+          baseUrl: read('baseUrl', 'https://api.openai.com/v1'), pass: read('pass', '')
+        });
+
+        async function handle(msg) {
+          if (msg && msg.type === 'capture') {
+            if (!window.__psCapture) return { ok: false, error: 'Screenshot helper is still loading — try again in a second.' };
+            try { return { ok: true, dataUrl: await window.__psCapture() }; }
+            catch (err) { return { ok: false, error: String((err && err.message) || err) }; }
+          }
+          if (msg && msg.type === 'open-site') {
+            const p = read('pass', '');
+            window.open('./index.html' + (p ? '#pass=' + p : ''), '_blank');
+            return { ok: true };
+          }
+          if (msg && (msg.type === 'tutor' || msg.type === 'essay')) {
+            const cfg = settings();
+            if (cfg.demo) {
+              await new Promise((r) => setTimeout(r, 700));
+              return { ok: true, demo: true, data: msg.type === 'tutor' ? psDemoTutor(msg.drill || msg.topic) : psDemoEssay(msg.selection) };
+            }
+            if (!cfg.apiKey && !cfg.pass) {
+              return { ok: false, error: 'No judge pass or API key saved. Open the pandaStudy popup and add one, or switch Demo mode on.' };
+            }
+            try {
+              const data = await psAiReply(msg, cfg, deviceId());
+              if (window.__psCoachHook) window.__psCoachHook('ai', msg);
+              return { ok: true, demo: false, data };
+            } catch (err) { return { ok: false, error: String((err && err.message) || err) }; }
+          }
+          return { ok: false, error: 'unknown message' };
+        }
+
+        window.chrome = {
+          storage: {
+            local: {
+              async get(defaults) {
+                let d = defaults;
+                if (typeof d === 'string') d = { [d]: null };
+                if (Array.isArray(d)) d = Object.fromEntries(d.map((k) => [k, null]));
+                const out = {};
+                for (const k of Object.keys(d || {})) out[k] = read(k, d[k]);
+                return out;
+              },
+              async set(items) {
+                for (const k of Object.keys(items || {})) {
+                  write(k, items[k]);
+                  if (window.__psCoachHook) window.__psCoachHook('storage', k, items[k]);
+                }
+              },
+              async remove(keys) {
+                for (const k of Array.isArray(keys) ? keys : [keys]) { try { localStorage.removeItem(P + k); } catch (e) { /* ignore */ } }
+              }
+            },
+            onChanged: { addListener() {}, removeListener() {} }
+          },
+          runtime: {
+            getURL: (p) => new URL('../ext/' + p, location.href).href,
+            sendMessage: (msg, cb) => {
+              const pr = handle(msg);
+              if (typeof cb === 'function') { pr.then(cb); return undefined; }
+              return pr;
+            }
+          }
+        };
+      })();
+    </script>
+    <script type="module">
+      import '../src/index.css'
+      import '@fontsource/kalam/400.css'
+      import { domToPng } from 'modern-screenshot'
+
+      const page = document.getElementById('cd-page')
+      const gatsby = document.getElementById('gatsby')
+      const GATSBY_ORIGINAL = gatsby.textContent.trim()
+
+      // ---------- math ----------
+      document.querySelectorAll('[data-tex]').forEach((el) => {
+        window.katex.render(el.getAttribute('data-tex'), el, { throwOnError: false })
+      })
+
+      // ---------- capture: same pixels a real captureVisibleTab would return ----------
+      window.__psCapture = () => domToPng(document.documentElement, {
+        width: window.innerWidth,
+        height: window.innerHeight,
+        scale: Math.min(2, window.devicePixelRatio || 1),
+        backgroundColor: '#e9e7e2',
+        features: { restoreScrollPosition: true },
+        filter: (n) => !(n instanceof Element) || (n.id !== 'pandastudy-host' && !n.hasAttribute('data-ps-coach'))
+      })
+
+      // ---------- toolbar ----------
+      const menubar = document.getElementById('cd-menubar')
+      const closeMenus = () => menubar.querySelectorAll('.cd-menu.open').forEach((m) => m.classList.remove('open'))
+      menubar.addEventListener('click', (e) => {
+        const head = e.target.closest('.cd-menu > button')
+        if (head) {
+          const menu = head.parentElement
+          const wasOpen = menu.classList.contains('open')
+          closeMenus()
+          if (!wasOpen) menu.classList.add('open')
+          return
+        }
+        const item = e.target.closest('[data-cmd]')
+        if (item) { runCmd(item.dataset.cmd); closeMenus() }
+      })
+      document.addEventListener('click', (e) => { if (!menubar.contains(e.target)) closeMenus() })
+      document.querySelectorAll('.cd-formatbar [data-cmd]').forEach((b) => b.addEventListener('click', () => runCmd(b.dataset.cmd)))
+      document.getElementById('cd-font').addEventListener('change', (e) => { page.style.fontFamily = e.target.value })
+      document.getElementById('cd-size').addEventListener('change', (e) => { page.style.fontSize = e.target.value + 'px' })
+
+      function runCmd(cmd) {
+        if (cmd.startsWith('zoom:')) { page.style.zoom = cmd.slice(5); return }
+        if (cmd === 'download') {
+          const url = URL.createObjectURL(new Blob([page.innerText], { type: 'text/plain' }))
+          const a = document.createElement('a')
+          a.href = url; a.download = 'week-12-homework.txt'
+          document.body.appendChild(a); a.click(); a.remove()
+          setTimeout(() => URL.revokeObjectURL(url), 4000)
+          return
+        }
+        if (cmd === 'print') { window.print(); return }
+        if (cmd === 'selectall') { gatsby.focus(); document.execCommand('selectAll'); return }
+        if (cmd === 'hr' || cmd === 'date' || cmd === 'undo' || cmd === 'redo' || ['bold', 'italic', 'underline', 'removeFormat'].includes(cmd)) {
+          if (!gatsby.contains(document.getSelection() && document.getSelection().anchorNode)) gatsby.focus()
+          if (cmd === 'hr') document.execCommand('insertHorizontalRule')
+          else if (cmd === 'date') document.execCommand('insertText', false, new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }))
+          else document.execCommand(cmd)
+          paintFormatState()
+        }
+      }
+      function paintFormatState() {
+        for (const c of ['bold', 'italic', 'underline']) {
+          let on = false
+          try { on = document.queryCommandState(c) } catch (e) { /* ignore */ }
+          document.querySelectorAll('.cd-fbtn[data-cmd="' + c + '"]').forEach((b) => b.classList.toggle('on', on))
+        }
+      }
+      document.addEventListener('selectionchange', paintFormatState)
+
+      // ---------- numbered coach marks: each disappears as it is done ----------
+      const STEPS = [
+        'Click the panda → Circle a problem → draw a loop around question 1.',
+        'Circle your work on question 3 and ask “Is my answer right?”',
+        'Highlight the green-light sentence → Improve my writing → Replace in page.',
+        'Hit ▶ to start a study session and feed the panda.'
+      ]
+      let done = {}
+      try { done = JSON.parse(localStorage.getItem('psx_coach_done') || '{}') || {} } catch (e) { done = {} }
+      const saveDone = () => { try { localStorage.setItem('psx_coach_done', JSON.stringify(done)) } catch (e) { /* ignore */ } }
+      let coachEl = null
+      function buildCoach() {
+        if ([1, 2, 3, 4].every((i) => done[i])) return
+        coachEl = document.createElement('div')
+        coachEl.className = 'cd-coach'
+        coachEl.setAttribute('data-ps-coach', '1')
+        coachEl.innerHTML =
+          '<div class="cd-coach-head"><b>🐼 Try the real extension</b><span id="cd-coach-n"></span>' +
+          '<button type="button" class="cd-coach-x" aria-label="Hide tips">✕</button></div>' +
+          STEPS.map((s, i) => '<div class="cd-step" data-step="' + (i + 1) + '"><i>' + (i + 1) + '</i><p>' + s + '</p></div>').join('')
+        document.body.appendChild(coachEl)
+        coachEl.querySelector('.cd-coach-x').addEventListener('click', () => coachEl.remove())
+        paintCoach()
+      }
+      function paintCoach() {
+        if (!coachEl || !coachEl.isConnected) return
+        const left = [1, 2, 3, 4].filter((i) => !done[i])
+        coachEl.querySelector('#cd-coach-n').textContent = (4 - left.length) + '/4'
+        coachEl.querySelectorAll('.cd-step').forEach((el) => {
+          const i = Number(el.dataset.step)
+          el.style.display = done[i] ? 'none' : ''
+          el.classList.toggle('now', i === left[0])
+        })
+        if (!left.length) {
+          coachEl.querySelectorAll('.cd-step').forEach((el) => el.remove())
+          const p = document.createElement('p')
+          p.className = 'cd-coach-done'
+          p.textContent = '🎉 That’s the whole loop — install it for any website.'
+          coachEl.appendChild(p)
+          setTimeout(() => coachEl && coachEl.remove(), 6000)
+        }
+      }
+      function completeStep(i) {
+        if (done[i]) return
+        done[i] = true
+        saveDone()
+        if (!coachEl || !coachEl.isConnected) return
+        const el = coachEl.querySelector('.cd-step[data-step="' + i + '"]')
+        if (el) {
+          el.classList.add('bye')
+          el.querySelector('i').textContent = '✓'
+          setTimeout(() => { el.remove(); paintCoach() }, 500)
+        } else paintCoach()
+      }
+      window.__psCoachHook = (kind, a, b) => {
+        if (kind === 'ai') {
+          if (a.type === 'tutor' && a.image && !a.question) completeStep(1)
+          if (a.type === 'tutor' && a.question) completeStep(2)
+        } else if (kind === 'storage' && a === 'ps_timer' && b && b.running) completeStep(4)
+      }
+      new MutationObserver(() => {
+        if (gatsby.textContent.trim() !== GATSBY_ORIGINAL) completeStep(3)
+      }).observe(gatsby, { childList: true, characterData: true, subtree: true })
+      buildCoach()
+
+      // ---------- load the REAL content script last, once the shim is ready ----------
+      const s = document.createElement('script')
+      s.src = '../ext/content.js'
+      document.body.appendChild(s)
+    </script>
+  </body>
+</html>

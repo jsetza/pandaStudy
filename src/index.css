@@ -1,0 +1,285 @@
+/* Bundled locally so the native iPad app and offline pages never wait on Google Fonts. */
+@import '@fontsource/nunito/400.css';
+@import '@fontsource/nunito/600.css';
+@import '@fontsource/nunito/700.css';
+@import '@fontsource/nunito/800.css';
+@import '@fontsource/nunito/900.css';
+@import '@fontsource/nunito/400-italic.css';
+@import '@fontsource/baloo-2/500.css';
+@import '@fontsource/baloo-2/600.css';
+@import '@fontsource/baloo-2/700.css';
+@import '@fontsource/baloo-2/800.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bamboo: #7bc67b;
+  --bamboo-deep: #3f8f52;
+  --ink: #1e1b18;
+  --paper: #fbf7ef;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Nunito, ui-rounded, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+section[id] {
+  scroll-margin-top: 88px;
+}
+
+/* ---------- ambient background ---------- */
+.workspace-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 520px at 12% -8%, rgba(123, 198, 123, 0.28), transparent 62%),
+    radial-gradient(760px 480px at 96% 4%, rgba(242, 178, 62, 0.2), transparent 60%),
+    radial-gradient(820px 620px at 78% 104%, rgba(95, 168, 211, 0.18), transparent 62%),
+    linear-gradient(168deg, #fdfbf6 0%, #fbf7ef 42%, #f4efe3 100%);
+}
+
+.workspace-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.5;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
+}
+
+.bamboo-grove {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.5;
+}
+
+/* ---------- scrollbars in the site's own language ---------- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(123, 198, 123, 0.75) rgba(30, 27, 24, 0.05);
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-track {
+  background: rgba(30, 27, 24, 0.045);
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #a8e6a1, #7bc67b 60%, #3f8f52);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #7bc67b, #3f8f52);
+  background-clip: padding-box;
+}
+
+/* ---------- components ---------- */
+@layer components {
+  .card {
+    @apply rounded-2xl bg-white shadow-card border border-white;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[15px] font-extrabold
+      transition-all duration-150 active:scale-[.97] focus-visible:outline-none focus-visible:ring-4
+      focus-visible:ring-bamboo/35 disabled:opacity-45 disabled:pointer-events-none;
+  }
+  .btn-primary {
+    @apply btn text-white shadow-glow;
+    background-image: linear-gradient(135deg, #8ed487 0%, #5fb368 52%, #3f8f52 100%);
+  }
+  .btn-primary:hover {
+    filter: brightness(1.05);
+    transform: translateY(-1px);
+  }
+  .btn-ghost {
+    @apply btn bg-white text-ink border border-panda-gray/70 shadow-pill hover:border-bamboo hover:text-bamboo-dark;
+  }
+  .btn-soft {
+    @apply btn bg-bamboo-mist text-bamboo-dark border border-bamboo/40 hover:bg-bamboo/25;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-bamboo/45 bg-white px-3.5 py-2
+      text-[13.5px] font-bold text-bamboo-dark shadow-pill transition-all duration-150
+      hover:-translate-y-0.5 hover:border-bamboo hover:bg-bamboo-mist active:scale-95
+      focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-bamboo/30;
+  }
+  .label-mini {
+    @apply text-[11px] font-black uppercase tracking-[0.14em] text-inkSoft/70;
+  }
+  .section-title {
+    @apply font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-ink;
+  }
+  .section-kicker {
+    @apply inline-flex items-center gap-2 rounded-full border border-bamboo/40 bg-bamboo-mist/70
+      px-3.5 py-1.5 text-[12px] font-black uppercase tracking-[0.14em] text-bamboo-dark;
+  }
+}
+
+/* ---------- scroll reveals ---------- */
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.65s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.65s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: opacity, transform;
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- hero mock: the looping green circle ---------- */
+.circle-draw {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: circleDraw 6.5s cubic-bezier(0.4, 0, 0.3, 1) infinite;
+  filter: drop-shadow(0 0 6px rgba(123, 198, 123, 0.9));
+}
+@keyframes circleDraw {
+  0% { stroke-dashoffset: 100; opacity: 0; }
+  6% { opacity: 1; }
+  42% { stroke-dashoffset: 0; opacity: 1; }
+  78% { stroke-dashoffset: 0; opacity: 1; }
+  90% { stroke-dashoffset: 0; opacity: 0; }
+  100% { stroke-dashoffset: 100; opacity: 0; }
+}
+.pen-dot {
+  animation: penTravel 6.5s cubic-bezier(0.4, 0, 0.3, 1) infinite;
+}
+@keyframes penTravel {
+  0%, 6% { opacity: 0; }
+  8% { opacity: 1; }
+  42% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+/* ---------- feature icon micro-animations ---------- */
+.feature-card:hover .feature-icon {
+  transform: translateY(-3px) rotate(-4deg) scale(1.06);
+}
+.feature-icon {
+  transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+.highlight-sweep {
+  background: linear-gradient(90deg, rgba(168, 230, 161, 0) 0%, rgba(168, 230, 161, 0.75) 18%, rgba(123, 198, 123, 0.55) 82%, rgba(168, 230, 161, 0) 100%);
+  background-size: 220% 100%;
+  animation: shimmer 3.2s linear infinite;
+  border-radius: 4px;
+}
+.timer-ring {
+  stroke-dasharray: 100;
+  animation: timerSweep 8s linear infinite;
+}
+@keyframes timerSweep {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+
+/* ---------- live demo player ---------- */
+.demo-circle {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: demoDraw 2.8s cubic-bezier(0.4, 0, 0.3, 1) both;
+  filter: drop-shadow(0 0 6px rgba(123, 198, 123, 0.9));
+}
+@keyframes demoDraw {
+  0% { stroke-dashoffset: 100; opacity: 0; }
+  10% { opacity: 1; }
+  55% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+.demo-fly {
+  animation: demoFly 1.3s cubic-bezier(0.3, 0.6, 0.4, 1) both;
+}
+@keyframes demoFly {
+  0% { transform: translate(0, 0) scale(1); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translate(-140px, -220px) scale(0.5); opacity: 0; }
+}
+
+/* ---------- FAQ accordion ---------- */
+.faq-body {
+  display: grid;
+  grid-template-rows: 0fr;
+}
+.faq-body.open {
+  grid-template-rows: 1fr;
+}
+.faq-body > div {
+  overflow: hidden;
+}
+
+/* ---------- KaTeX ---------- */
+.katex {
+  font-size: 1.06em;
+}
+.math-block .katex-display {
+  margin: 0.35em 0;
+}
+
+/* ---------- panda blink ---------- */
+.panda-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pandaBlink 5.4s ease-in-out infinite;
+}
+@keyframes pandaBlink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.08); }
+  97.5% { transform: scaleY(1); }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* ---------- custom panda movements + blinking ---------- */
+.panda-m-bob { animation: pandaBob 3.6s ease-in-out infinite; }
+.panda-m-bounce { animation: pandaBounce 1.3s cubic-bezier(.3,.7,.4,1) infinite; transform-origin: 50% 100%; }
+.panda-m-sway { animation: pandaSway 3.2s ease-in-out infinite; transform-origin: 50% 95%; }
+.panda-m-float { animation: pandaFloat 5s ease-in-out infinite; }
+.panda-m-dance { animation: pandaDance 1.1s ease-in-out infinite; transform-origin: 50% 95%; }
+.panda-m-still { animation: none; }
+@keyframes pandaBob { 0%,100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-5px) rotate(1.5deg); } }
+@keyframes pandaBounce { 0%,100% { transform: translateY(0) scale(1,1); } 15% { transform: translateY(0) scale(1.06,.94); } 45% { transform: translateY(-12px) scale(.97,1.03); } 70% { transform: translateY(0) scale(1.03,.97); } }
+@keyframes pandaSway { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@keyframes pandaFloat { 0%,100% { transform: translate(0,0) rotate(-2deg); } 33% { transform: translate(3px,-8px) rotate(2deg); } 66% { transform: translate(-3px,-4px) rotate(-1deg); } }
+@keyframes pandaDance { 0%,100% { transform: rotate(-10deg) translateY(0); } 25% { transform: rotate(0) translateY(-7px); } 50% { transform: rotate(10deg) translateY(0); } 75% { transform: rotate(0) translateY(-7px); } }
+.panda-blink { transform-box: fill-box; transform-origin: center; animation: pandaBlink 4.8s infinite; }
+@keyframes pandaBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@media (prefers-reduced-motion: reduce) { [class*='panda-m-'], .panda-blink { animation: none !important; } }

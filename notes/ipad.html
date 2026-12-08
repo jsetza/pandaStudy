@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#7BC67B" />
+    <title>pandaStudy Notes · iPad view</title>
+    <meta name="description" content="pandaStudy Notes running inside an iPad-shaped frame: the same app, the same notes, drawn with your mouse." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='26' cy='24' r='15' fill='%23221F1D'/%3E%3Ccircle cx='74' cy='24' r='15' fill='%23221F1D'/%3E%3Ccircle cx='50' cy='54' r='38' fill='%23fff' stroke='%23221F1D' stroke-width='3'/%3E%3Cellipse cx='35' cy='48' rx='11' ry='13' fill='%23221F1D' transform='rotate(-18 35 48)'/%3E%3Cellipse cx='65' cy='48' rx='11' ry='13' fill='%23221F1D' transform='rotate(18 65 48)'/%3E%3Ccircle cx='36' cy='46' r='4' fill='%23fff'/%3E%3Ccircle cx='64' cy='46' r='4' fill='%23fff'/%3E%3Cellipse cx='50' cy='66' rx='6' ry='4.5' fill='%23221F1D'/%3E%3C/svg%3E" />
+    <style>
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(1000px 620px at 14% -10%, rgba(123, 198, 123, 0.38), transparent 62%),
+          radial-gradient(820px 520px at 92% 112%, rgba(95, 168, 211, 0.22), transparent 60%),
+          linear-gradient(165deg, #f3f8ec 0%, #e9f1df 55%, #ddead2 100%);
+      }
+      .iv-wrap { height: 100%; display: flex; flex-direction: column; padding: 10px 12px 8px; }
+      .iv-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+      .iv-title { font-family: 'Baloo 2', Nunito, ui-rounded, system-ui, sans-serif; font-weight: 800; font-size: 17px; color: var(--ink); }
+      .iv-stage { position: relative; flex: 1; min-height: 0; }
+      .iv-bezel {
+        position: absolute; left: 50%; top: 50%;
+        width: 1216px; height: 856px;
+        border: 18px solid #171512; border-radius: 36px; background: #171512;
+        box-shadow:
+          0 30px 70px -20px rgba(30, 27, 24, 0.45),
+          0 4px 14px rgba(30, 27, 24, 0.25),
+          inset 0 0 0 2px rgba(255, 255, 255, 0.06);
+        transform: translate(-50%, -50%);
+      }
+      .iv-cam {
+        position: absolute; top: -13px; left: 50%; width: 8px; height: 8px; margin-left: -4px;
+        border-radius: 50%; background: #26231f;
+        box-shadow: inset 0 0 3px #000, 0 0 0 2px rgba(255, 255, 255, 0.05);
+      }
+      .iv-bezel iframe { display: block; width: 1180px; height: 820px; border: 0; border-radius: 18px; background: var(--paper); }
+      .iv-hint { margin: 6px 0 0; text-align: center; font-size: 12px; font-weight: 700; color: rgba(30, 27, 24, 0.62); }
+    </style>
+  </head>
+  <body>
+    <div class="iv-wrap">
+      <header class="iv-bar">
+        <span class="iv-title">🐼 pandaStudy Notes · iPad view</span>
+        <span style="display: flex; gap: 8px; align-items: center">
+          <a class="chip" id="iv-switch" href="./chrome.html">💻 Switch to Chrome</a>
+          <a class="chip" href="./index.html">Exit iPad view ↗</a>
+        </span>
+      </header>
+      <div class="iv-stage">
+        <div class="iv-bezel" id="iv-bezel">
+          <span class="iv-cam" aria-hidden="true"></span>
+          <iframe id="iv-screen" src="./index.html" title="pandaStudy Notes running in an iPad frame"></iframe>
+        </div>
+      </div>
+      <p class="iv-hint">Same app, same notes, same judge pass — the frame is only a window. Your mouse is the Pencil inside it.</p>
+    </div>
+    <script type="module">
+      import '../src/index.css'
+      const W = 1180, H = 820, B = 18
+      const bezel = document.getElementById('iv-bezel')
+      const bar = document.querySelector('.iv-bar')
+      const hint = document.querySelector('.iv-hint')
+      const pass = location.hash.match(/[#&]pass=([A-Za-z0-9-]{4,64})/)?.[1]
+      if (pass) {
+        document.getElementById('iv-screen').src = './index.html#pass=' + pass
+        document.getElementById('iv-switch').href = './chrome.html#pass=' + pass
+      }
+      function layout() {
+        const availW = window.innerWidth - 24
+        const availH = window.innerHeight - bar.offsetHeight - hint.offsetHeight - 34
+        const k = Math.min(availW / (W + 2 * B), availH / (H + 2 * B), 1)
+        bezel.style.transform = `translate(-50%, -50%) scale(${k})`
+      }
+      window.addEventListener('resize', layout)
+      layout()
+    </script>
+  </body>
+</html>
